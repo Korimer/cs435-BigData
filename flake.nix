@@ -11,6 +11,7 @@
       pkgs = import nixpkgs {
         inherit system;
       };
+      currentAssignment = "hw1/submission.py";
       quickSubmitProgram = pkgs.writeShellScriptBin "quickSparkSubmit" ''
         #!/usr/bin/env bash
         projects="/s/bach/m/under/C837275181/435BASE/MYPROJECTS"
@@ -18,7 +19,7 @@
         server="lima.cs.colostate.edu"
         port="30236"
         scp -r * "''\${acc}@''\${server}:''\${projects}"
-        ssh "''\${acc}@''\${server}" spark-submit --master "spark://''\${server}:''\${port}" "''\${projects}/sparkbase.py"
+        ssh "''\${acc}@''\${server}" spark-submit --master "spark://''\${server}:''\${port}" "''\${projects}/${currentAssignment}"
       '';
     in
     {
