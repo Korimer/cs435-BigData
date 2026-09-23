@@ -7,24 +7,34 @@
 
   outputs = { self, nixpkgs, ... }:
     let
-      system = "x86_64-linux"; # Adjust if you are on a different architecture (e.g., aarch64-linux)
+      system = "x86_64-linux";
       pkgs = import nixpkgs {
         inherit system;
       };
+      quickSubmitProgram = pkgs.writeShellScriptBin "quickSparkSubmit" ''
+        #!/usr/bin/env bash
+        projects="/s/bach/m/under/C837275181/435BASE/MYPROJECTS"
+        acc="C837275181"
+        server="lima.cs.colostate.edu"
+        port="30236"
+        scp -r * "''\${acc}@''\${server}:''\${projects}"
+        ssh "''\${acc}@''\${server}" spark-submit --master "spark://''\${server}:''\${port}" "''\${projects}/sparkbase.py"
+      '';
     in
     {
       devShells.${system}.default = pkgs.mkShell {
         buildInputs = with pkgs; [
-          openjdk11
+          openjdk17          # Updated from openjdk11 to openjdk17
           python314
           python314Packages.numpy
           python314Packages.pandas
           python314Packages.pyspark
+          quickSubmitProgram
         ];
 
         shellHook = ''
           echo "PySpark & Big Data Nix Environment Ready!"
-          export JAVA_HOME="${pkgs.openjdk11}"
+          export JAVA_HOME="${pkgs.openjdk17}"
         '';
       };
     };
