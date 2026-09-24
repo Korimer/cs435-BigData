@@ -7,12 +7,10 @@ import pyspark.sql.functions as F
 from .task1 import uniqueEdges
 from .utils import writeDF
 
-inverseUniqueEdges = (uniqueEdges
-                      .withColumnRenamed("src","srcNOT")
-                      .withColumnRenamed("dst","dstNOT")
-                      .withColumnRenamed("dstNOT","src")
-                      .withColumnRenamed("srcNOT","dst")
-                      )
+inverseUniqueEdges = uniqueEdges.select(
+    F.col("dst").alias("src"),
+    F.col("src").alias("dst")
+)
 
 # "nodeID" = the node; "edges" = list of connected nodes
 edgesByNode = (uniqueEdges
@@ -23,10 +21,15 @@ edgesByNode = (uniqueEdges
                .persist()
                )
 
+edgesByNode.sort("nodeID").show(20)
+
 def same_groups(prevDF: DataFrame | None, curDF: DataFrame):
     if prevDF is None:
         return False
     prevDFRenamed = prevDF.withColumnRenamed("groupID","previousGroupID")
+    prevDF.sort("groupID","nodeID").show(20)
+    curDF.sort("groupID","nodeID").show(20)
+    raise "bail"
     # Might be inefficient?
     diffRows = (curDF
                 .join(prevDFRenamed, on="nodeID", how="inner")
@@ -46,7 +49,6 @@ def propogate_groups(df: DataFrame):
                          .join(byGroup, on="neighborID", how="left")
                          .groupBy("nodeID", "groupID")
                          .agg(
-                             F.min("groupID").alias("myGroup"), #groupID is an int so technically this does nothing
                              F.min("neighborGroup").alias("smallestNeighbor")
                              )
                          .select(
