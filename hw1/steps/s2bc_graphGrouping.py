@@ -1,0 +1,106 @@
+from pyspark.sql import DataFrame
+
+
+import pyspark.sql.functions as F
+
+from .s1_task1 import uniqueEdges
+from .utils import writeDF, writeInt
+
+allEdges: DataFrame
+
+def run():
+    global allEdges
+
+    inverseUniqueEdges = uniqueEdges.select(
+            F.col("dst").alias("src"),
+            F.col("src").alias("dst")
+            )
+
+    # "nodeID" = the node; "edges" = list of connected nodes
+    allEdges = (uniqueEdges
+                .union(inverseUniqueEdges)
+                .select(
+                    F.col("src").alias("nodeID"),
+                    F.col("dst").alias("neighborID")
+                )
+                .persist()
+                )
+
+    def same_groups(prevDF: DataFrame | None, curDF: DataFrame):
+        if prevDF is None:
+            return False
+        prevGroup = prevDF.select("nodeID", "groupID")
+        curGroup = curDF.select("nodeID", "groupID")
+        diffRows = curGroup.exceptAll(prevGroup).limit(1).count()
+        return diffRows == 0
+
+    def propogate_groups(df: DataFrame):
+        byGroup = df.drop("neighborID").select(
+                F.col("nodeID").alias("neighborID"),
+                F.col("groupID").alias("neighborGroup")
+                )
+
+        allNeighborGroups = (df
+                             .join(byGroup, on="neighborID", how="inner")
+                             .groupBy("nodeID", "groupID")
+                             .agg(
+                                 F.min("neighborGroup").alias("smallestNeighbor")
+                                 )
+                             .select(
+                                 F.col("nodeID"),
+                                 F.least("groupID","smallestNeighbor").alias("groupID")
+                                 )
+                             )
+
+        return (df
+                .drop("groupID") # drop so it can be replaced
+                .join(allNeighborGroups, on="nodeID", how="left")
+                .select(
+                    F.col("nodeID"),
+                    F.col("neighborID"),
+                    F.col("groupID"),
+                    )
+                )
+
+
+    prevGroups = None
+    # groupID starts as the same thing as node id
+    curGroups = allEdges.withColumn("groupID",F.col("nodeID")).localCheckpoint(eager=True)
+
+    loopcount = 0
+
+    while not same_groups(prevGroups, curGroups):
+
+        newGroups = propogate_groups(curGroups).localCheckpoint(eager=True)
+
+        loopcount += 1
+
+        if prevGroups is not None:
+            prevGroups.unpersist()
+
+        prevGroups = curGroups
+        curGroups = newGroups
+
+    groupedNodes = curGroups
+
+    groupCount = groupedNodes.select("groupID").distinct().count()
+
+    writeInt(groupCount, "numberOfGroups")
+
+    largestGroupNum = (groupedNodes
+                    .groupBy("groupID")
+                    .count()
+                    .orderBy(F.desc("count"))
+                    .drop("count")
+                    .limit(1)
+                    )
+
+    # inner join means you drop every column different from the group id
+    largestGroupEdges = largestGroupNum.join(groupedNodes, on="groupID", how="inner").persist()
+    # Divide by 2 since i made edges bi-directional
+    numEdgesInLargestGroup = largestGroupEdges.count() // 2
+    numNodesInLargestGroup = largestGroupEdges.select("nodeID").distinct().count()
+
+    writeDF(largestGroupNum,"idOfLargestGroup")
+    writeInt(numEdgesInLargestGroup,"numEdgesOfLargestGroup")
+    writeInt(numNodesInLargestGroup,"numNodesOfLargestGroup")

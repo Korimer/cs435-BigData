@@ -1,6 +1,8 @@
 import sys
 from pyspark.sql import DataFrame
 
+from .setup import spark
+
 outputCount = 1 if len(sys.argv) == 1 else int(sys.argv[2])
 
 def writeDF(df: DataFrame, dest: str):
@@ -12,3 +14,6 @@ def writeDF(df: DataFrame, dest: str):
      .option("header","true")
      .csv("/hw1/"+dest+"/")
      )
+
+def writeInt(i: int, dest: str):
+    spark.sparkContext.parallelize([int]).saveAsTextFile("/hw1/" + dest + "/") 
