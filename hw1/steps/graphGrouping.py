@@ -37,7 +37,7 @@ def propogate_groups(df: DataFrame):
             )
 
     allNeighborGroups = (df
-                         .join(byGroup, on="neighborID", how="left")
+                         .join(byGroup, on="neighborID", how="inner")
                          .groupBy("nodeID", "groupID")
                          .agg(
                              F.min("neighborGroup").alias("smallestNeighbor")
@@ -66,6 +66,7 @@ curGroups = allEdges.withColumn("groupID",F.col("nodeID")).localCheckpoint(eager
 loopcount = 0
 
 while not same_groups(prevGroups, curGroups):
+
     newGroups = propogate_groups(curGroups).localCheckpoint(eager=True)
 
     loopcount += 1
@@ -79,5 +80,3 @@ while not same_groups(prevGroups, curGroups):
 groupedNodes = curGroups
 
 writeDF(groupedNodes.drop("neighborID").distinct(), "groupedNodes")
-
-raise Exception("loopcount is " + str(loopcount))
