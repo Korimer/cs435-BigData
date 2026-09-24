@@ -8,44 +8,35 @@ from .task1 import uniqueEdges
 from .utils import writeDF
 
 inverseUniqueEdges = uniqueEdges.select(
-    F.col("dst").alias("src"),
-    F.col("src").alias("dst")
-)
+        F.col("dst").alias("src"),
+        F.col("src").alias("dst")
+        )
 
 # "nodeID" = the node; "edges" = list of connected nodes
-edgesByNode = (uniqueEdges
-               .union(inverseUniqueEdges)
-               .groupBy("src")
-               .agg(F.collect_list("dst").alias("edges"))
-               .withColumnRenamed("src","nodeID")
-               .persist()
-               )
-
-edgesByNode.sort("nodeID").show(20)
+allEdges = (uniqueEdges
+            .union(inverseUniqueEdges)
+            .select(
+                F.col("src").alias("nodeID"),
+                F.col("dst").alias("neighborID")
+            )
+            .persist()
+            )
 
 def same_groups(prevDF: DataFrame | None, curDF: DataFrame):
     if prevDF is None:
         return False
-    prevDFRenamed = prevDF.withColumnRenamed("groupID","previousGroupID")
-    prevDF.sort("groupID","nodeID").show(20)
-    curDF.sort("groupID","nodeID").show(20)
-    raise "bail"
-    # Might be inefficient?
-    diffRows = (curDF
-                .join(prevDFRenamed, on="nodeID", how="inner")
-                .filter(F.col("groupID") != F.col("previousGroupID"))
-                .limit(1)
-                ).count()
+    prevGroup = prevDF.select("nodeID", "groupID")
+    curGroup = curDF.select("nodeID", "groupID")
+    diffRows = curGroup.exceptAll(prevGroup).limit(1).count()
     return diffRows == 0
 
 def propogate_groups(df: DataFrame):
-    byGroup = df.select(
+    byGroup = df.drop("neighborID").select(
             F.col("nodeID").alias("neighborID"),
             F.col("groupID").alias("neighborGroup")
             )
 
     allNeighborGroups = (df
-                         .withColumn("neighborID", F.explode("edges"))
                          .join(byGroup, on="neighborID", how="left")
                          .groupBy("nodeID", "groupID")
                          .agg(
@@ -53,7 +44,7 @@ def propogate_groups(df: DataFrame):
                              )
                          .select(
                              F.col("nodeID"),
-                             F.least("myGroup","smallestNeighbor").alias("groupID")
+                             F.least("groupID","smallestNeighbor").alias("groupID")
                              )
                          )
 
@@ -62,37 +53,31 @@ def propogate_groups(df: DataFrame):
             .join(allNeighborGroups, on="nodeID", how="left")
             .select(
                 F.col("nodeID"),
-                F.col("edges"),
+                F.col("neighborID"),
                 F.col("groupID"),
                 )
             )
 
 
 prevGroups = None
-nodeWindow = Window().orderBy("nodeID")
-curGroups = (
-        edgesByNode
-        .withColumn("groupID", F.row_number().over(nodeWindow))
-        .persist()
-        )
+# groupID starts as the same thing as node id
+curGroups = allEdges.withColumn("groupID",F.col("nodeID")).localCheckpoint(eager=True)
 
 loopcount = 0
 
-while True:
-    newGroups = propogate_groups(curGroups).persist()
+while not same_groups(prevGroups, curGroups):
+    newGroups = propogate_groups(curGroups).localCheckpoint(eager=True)
 
     loopcount += 1
 
-    if same_groups(curGroups, newGroups):
-        newGroups.unpersist()
-        break
+    if prevGroups is not None:
+        prevGroups.unpersist()
 
-    curGroups.unpersist()
+    prevGroups = curGroups
     curGroups = newGroups
 
 groupedNodes = curGroups
 
-writeDF(groupedNodes.drop("edges"), "groupedNodes")
-
+writeDF(groupedNodes.drop("neighborID").distinct(), "groupedNodes")
 
 raise Exception("loopcount is " + str(loopcount))
