@@ -97,7 +97,7 @@ def run():
                     )
 
     # inner join means you drop every column different from the group id
-    largestGroupEdges = largestGroupNum.join(groupedNodes, on="groupID", how="inner").persist()
+    largestGroupEdges = largestGroupNum.join(groupedNodes, on="groupID", how="inner").localCheckpoint(eager=True)
     # Divide by 2 since i made edges bi-directional
     numEdgesInLargestGroup = largestGroupEdges.count() // 2
     numNodesInLargestGroup = largestGroupEdges.select("nodeID").distinct().count()
@@ -105,3 +105,4 @@ def run():
     writeDF(largestGroupNum,"idOfLargestGroup")
     writeInt(numEdgesInLargestGroup,"numEdgesOfLargestGroup")
     writeInt(numNodesInLargestGroup,"numNodesOfLargestGroup")
+    largestGroupEdges.unpersist()

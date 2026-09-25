@@ -1,3 +1,4 @@
+
 from . import s2bc_graphGrouping
 
 import pyspark.sql.functions as F
@@ -47,19 +48,23 @@ def run():
             .count()
             .select(
                 F.col("nodeID").alias("vertex"),
-                (F.col("count") * (F.col("count") - F.lit(1))).alias("possibleTriangleCount")
+                (
+                    (F.col("count") * (F.col("count") - F.lit(1)))
+                    / F.lit(2)
+                    )
+                .alias("connectedTripleCount")
                 )
             .persist()
             )
     clustering = (
-         triangleCount
-         .join(other=edgeCount,on="nodeID",how="left")
-         .select(
-             F.col("nodeID"),
-             (F.col("triangleCount") / F.col("possibleTriangleCount")).alias("clusteringCoefficient")
-             )
-         .persist()
-         )
+            triangleCount
+            .join(other=edgeCount,on="vertex",how="left")
+            .select(
+                F.col("nodeID"),
+                (F.col("triangleCount") / F.col("connectedTripleCount")).alias("clusteringCoefficient")
+                )
+            .persist()
+            )
     writeDF(clustering,"clusteringCoefficientByNode")
     avgClustering = clustering.agg(F.avg("clusteringCoefficient").alias("avg"))
     writeDF(avgClustering,"averageClusteringCoefficient")
@@ -67,12 +72,29 @@ def run():
 
     tripleTriangleCount = (
             triangleCount
-            .agg((F.sum("triangleCount")).alias("triangleCountTimesThree"))
+            .agg((F.sum("triangleCount")).alias("closedTriples"))
             .persist()
             )
-    totalTriangleCount = tripleTriangleCount.select((F.col("triangleCount") / F.lit(3)).alias("totalTriangleCount"))
+    totalTriangleCount = tripleTriangleCount.select((F.col("closedTriples") / F.lit(3)).alias("totalTriangleCount"))
 
-    
     writeDF(totalTriangleCount,"totalTriangleCount")
+
+    totalEdgeCount = (
+            edgeCount
+            .agg(F.sum("connectedTripleCount").alias("totalTripleCount"))
+            )
+    fractionOfTrianglesClosed = (
+            tripleTriangleCount
+            .crossJoin(totalEdgeCount)
+            .select(
+                (
+                    F.col("closedTriples") / F.col("totalTripleCount")
+                    )
+                .alias("fractionOfClosedTriples")
+                )
+            )
+
+    writeDF(fractionOfTrianglesClosed, "fractionOfClosedTriples")
+
 
 
