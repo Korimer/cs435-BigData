@@ -3,7 +3,7 @@ from pyspark.sql.functions import col
 import pyspark.sql.functions as F
 
 from . import setup
-from .utils import writeDF
+from .utils import writeDF, writeInt
 
 uniqueEdges: DataFrame
 
@@ -24,4 +24,5 @@ def run():
                    .distinct()
                    .persist())
     writeDF(uniqueEdges, "uniqueEdges")
+    writeInt(uniqueEdges.count(), "edgeCount")
     noSelfLoops.unpersist()

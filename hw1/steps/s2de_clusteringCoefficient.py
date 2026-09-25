@@ -57,8 +57,8 @@ def run():
             .persist()
             )
     clustering = (
-            triangleCount
-            .join(other=edgeCount,on="vertex",how="left")
+            edgeCount
+            .join(other=triangleCount,on="vertex",how="left")
             .select(
                 F.col("vertex").alias("nodeID"),
                 (F.col("triangleCount") / F.col("connectedTripleCount")).alias("clusteringCoefficient")
