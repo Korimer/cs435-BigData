@@ -2,12 +2,13 @@ from pyspark.sql import DataFrame
 from pyspark.sql.functions import col
 import pyspark.sql.functions as F
 
-from .setup import baseData
+from . import setup
 from .utils import writeDF
 
 uniqueEdges: DataFrame
 
 def run():
+    baseData = setup.baseData
     writeDF(baseData, "baseData")
 
     noSelfLoops = baseData.filter(col("src") != col("dst")).persist()

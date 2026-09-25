@@ -2,11 +2,12 @@ from pyspark.sql import DataFrame
 import pyspark.sql.functions as F
 
 from .utils import writeDF
-from .setup import baseData
+from . import setup
 
 uniqueNodes: DataFrame
 
 def run():
+    baseData = setup.baseData
     global uniqueNodes
     allNodes = (baseData
                 .select(

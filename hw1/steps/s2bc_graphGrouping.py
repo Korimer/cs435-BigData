@@ -3,12 +3,13 @@ from pyspark.sql import DataFrame
 
 import pyspark.sql.functions as F
 
-from .s1_task1 import uniqueEdges
+from . import s1_task1
 from .utils import writeDF, writeInt
 
 allEdges: DataFrame
 
 def run():
+    uniqueEdges = s1_task1.uniqueEdges
     global allEdges
 
     inverseUniqueEdges = uniqueEdges.select(

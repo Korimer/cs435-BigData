@@ -1,12 +1,11 @@
-from pandas import col
-
-from s2bc_graphGrouping import allEdges
+from . import s2bc_graphGrouping
 
 import pyspark.sql.functions as F
 
-from utils import writeDF
+from .utils import writeDF
 
 def run():
+    allEdges = s2bc_graphGrouping.allEdges
     vertexAliased = allEdges.withColumnRenamed("nodeID","vertex")
     edge1 = vertexAliased.withColumnRenamed("neighborID","edge1")
     edge2 = vertexAliased.withColumnRenamed("neighborID","edge2")
@@ -66,10 +65,14 @@ def run():
     writeDF(avgClustering,"averageClusteringCoefficient")
     clustering.unpersist()
 
-    totalTriangleCount = (
+    tripleTriangleCount = (
             triangleCount
-            .agg(F.sum("triangleCount").alias("triangleCount"))
+            .agg((F.sum("triangleCount")).alias("triangleCountTimesThree"))
+            .persist()
             )
+    totalTriangleCount = tripleTriangleCount.select((F.col("triangleCount") / F.lit(3)).alias("totalTriangleCount"))
+
+    
     writeDF(totalTriangleCount,"totalTriangleCount")
 
 
