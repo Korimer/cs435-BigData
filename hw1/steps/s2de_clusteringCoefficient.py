@@ -3,7 +3,7 @@ from . import s2bc_graphGrouping
 
 import pyspark.sql.functions as F
 
-from .utils import writeDF
+from .utils import writeDF, writeInt
 
 def run():
     allEdges = s2bc_graphGrouping.allEdges
@@ -21,6 +21,7 @@ def run():
             .filter(F.col("edge1") < F.col("edge2"))
             .distinct()
             )
+    writeInt(allPotentialTriangles.count(),"potentialTriangleCount")
 
     existingEdges = allEdges.select(
             F.col("nodeID").alias("edge1"),

@@ -25,6 +25,7 @@
         scp -r * "''\${acc}@''\${server}:''\${projects}"
         ssh "''\${acc}@''\${server}" hadoop fs -rm -r -f /${currentAssignmentNum}/out
         ssh "''\${acc}@''\${server}" hadoop fs -mkdir /${currentAssignmentNum}/out
+        ssh "''\${acc}@''\${server}" hadoop fs -mkdir /${currentAssignmentNum}/checkpoint
         ssh "''\${acc}@''\${server}" spark-submit --master "spark://''\${server}:''\${port}" "''\${projects}/${currentAssignment}"
       '';
     in

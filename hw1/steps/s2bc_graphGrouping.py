@@ -68,6 +68,9 @@ def run():
     # groupID starts as the same thing as node id
     curGroups = allEdges.withColumn("groupID",F.col("nodeID")).localCheckpoint(eager=True)
 
+    writeInt(curGroups.count(), "initialCurGroupCount")
+    writeInt(propogate_groups(curGroups).count(), "firstIterCurGroupCount")
+
     loopcount = 0
 
     while not same_groups(prevGroups, curGroups):
@@ -75,7 +78,7 @@ def run():
             prevGroups.unpersist()
 
         # Proceed through several generations, rather than checking each one
-        for i in range(5):
+        for _ in range(5):
             curGroups = propogate_groups(curGroups)
 
         newGroups = curGroups.localCheckpoint(eager=True)
@@ -86,6 +89,8 @@ def run():
         curGroups = newGroups
 
     groupedNodes = curGroups
+
+    writeDF(groupedNodes, "finalGroupList")
 
     groupCount = groupedNodes.select("groupID").distinct().count()
 
