@@ -3,7 +3,7 @@ from pyspark.sql import DataFrame
 
 from . import setup
 
-outputCount = 1 if len(sys.argv) == 1 else int(sys.argv[2])
+outputCount = 1 if len(sys.argv) < 3 else int(sys.argv[2])
 
 def writeDF(df: DataFrame, dest: str):
     # idk if the python version supports fstrings lol

@@ -60,7 +60,7 @@ def run():
             triangleCount
             .join(other=edgeCount,on="vertex",how="left")
             .select(
-                F.col("nodeID"),
+                F.col("vertex").alias("nodeID"),
                 (F.col("triangleCount") / F.col("connectedTripleCount")).alias("clusteringCoefficient")
                 )
             .persist()

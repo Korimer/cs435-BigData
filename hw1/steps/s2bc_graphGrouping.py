@@ -71,13 +71,16 @@ def run():
     loopcount = 0
 
     while not same_groups(prevGroups, curGroups):
-
-        newGroups = propogate_groups(curGroups).localCheckpoint(eager=True)
-
-        loopcount += 1
-
         if prevGroups is not None:
             prevGroups.unpersist()
+
+        # Proceed through several generations, rather than checking each one
+        for i in range(5):
+            curGroups = propogate_groups(curGroups)
+
+        newGroups = curGroups.localCheckpoint(eager=True)
+
+        loopcount += 1
 
         prevGroups = curGroups
         curGroups = newGroups
@@ -88,21 +91,22 @@ def run():
 
     writeInt(groupCount, "numberOfGroups")
 
-    largestGroupNum = (groupedNodes
-                    .groupBy("groupID")
-                    .count()
-                    .orderBy(F.desc("count"))
-                    .drop("count")
-                    .limit(1)
-                    )
+    idOfLargestGroup = (
+            groupedNodes
+            .groupBy("groupID")
+            .count()
+            .orderBy(F.desc("count"))
+            .drop("count")
+            .limit(1)
+            ).collect()[0]["groupID"]
 
     # inner join means you drop every column different from the group id
-    largestGroupEdges = largestGroupNum.join(groupedNodes, on="groupID", how="inner").localCheckpoint(eager=True)
+    largestGroupEdges = groupedNodes.filter(F.col("groupID") == F.lit(idOfLargestGroup))
     # Divide by 2 since i made edges bi-directional
     numEdgesInLargestGroup = largestGroupEdges.count() // 2
     numNodesInLargestGroup = largestGroupEdges.select("nodeID").distinct().count()
 
-    writeDF(largestGroupNum,"idOfLargestGroup")
+    writeInt(idOfLargestGroup,"idOfLargestGroup")
     writeInt(numEdgesInLargestGroup,"numEdgesOfLargestGroup")
     writeInt(numNodesInLargestGroup,"numNodesOfLargestGroup")
     largestGroupEdges.unpersist()

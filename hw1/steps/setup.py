@@ -8,19 +8,15 @@ spark: SparkSession
 baseData: DataFrame
 
 def run():
-    datasource = "/hw1/data.txt" if len(sys.argv) == 1 else sys.argv[1]
+    datasource = "/hw1/data.txt" if len(sys.argv) < 2 else sys.argv[1]
 
     global spark, baseData
 
     spark = SparkSession.builder.getOrCreate()
-
-    baseData = (spark.read
-                .option("sep", "\t")
-                .option("comment", "#")
-                .csv(datasource)
-                .toDF("src","dst")
-                .select(
-                    col("src").cast("long"),
-                    col("dst").cast("long")
-                    )
-                ).persist()
+    rdd = (
+        spark.sparkContext.textFile(datasource)
+        .filter(lambda line: not line.startswith("#"))
+        .map(lambda line: line.split("\t"))
+        .map(lambda x: (int(x[0]), int(x[1])))
+    )
+    baseData = spark.createDataFrame(rdd, ["src", "dst"])
