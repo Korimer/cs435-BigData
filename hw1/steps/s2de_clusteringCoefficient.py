@@ -1,20 +1,10 @@
-
 from . import s2bc_graphGrouping
-from . import s1_task1
 
 from .utils import writeFloat, writeInt
 
 from .setup import PARTITIONCOUNT
 
-class Triple:
-    vertex: int
-    edge1: int
-    edge2: int
-    def __init__(self, vertex: int, edge1: int, edge2: int):
-        self.vertex,self.edge1,self.edge2 = (vertex,edge1,edge2)
-
 def run():
-    monodirectionalEdges = s1_task1.monodirectionalEdges
     bidirectionalEdges = s2bc_graphGrouping.bidirectionalEdges
 
     # a list of edges, which, if present in bidirectionalEdges, indicate the presence of a triangle
@@ -24,25 +14,57 @@ def run():
             .join(bidirectionalEdges, PARTITIONCOUNT)
             # Removes duplicates like (1,1) or (1,2) and (2,1)
             .filter(lambda x: x[1][0] < x[1][1])
-            # nodeId, (nodeId, neighbor1, neighbor2)
-            .map(lambda x: (x, Triple(x[0],x[1][0],x[1][1])))
+            # vertex, triangle(vertex, edge1, edge2)
+            .map(lambda x: (x[0], (x[0],x[1][0],x[1][1])))
             ).persist()
 
-    # neighbor1, (nodeId, neighbor1, neighbor2)
-    allTriples_adj = allTriples.map(lambda x: (x[1].edge1, x[1]))
+    # edge1, triangle(vertex, edge1, edge2)
+    allTriples_adj = allTriples.map(lambda x: (x[1][1], x[1]))
 
     allTriangles = (
             allTriples_adj
-            # nodeId, (vertex, edge2)
+            # nodeId, (triangle, edge2)
             .join(bidirectionalEdges, PARTITIONCOUNT)
-            .filter(lambda x: x[1][0].edge2 == x[1][1])
+            .filter(lambda x: x[1][0][2] == x[1][1])
+            ).persist()
+
+    uniqueTriangleCount = allTriangles.count() // 3
+    uniqueTripletCount = allTriples.count()
+    writeInt(uniqueTriangleCount, "triangleCount")
+    writeInt(uniqueTripletCount, "tripletCount")
+    writeFloat((uniqueTriangleCount*3) / uniqueTripletCount, "fractionClosedTriangles")
+
+    triangleCountByNode = (
+            allTriangles
+            .map(lambda x: (x[0], 1))
+            .reduceByKey(lambda x,y: x+y) # pyright:ignore[reportArgumentType]
+            )
+    
+    nodeDegrees = (
+        bidirectionalEdges
+        .map(lambda x: (x[0], 1))
+        .reduceByKey(lambda a, b: a + b) #pyright:ignore[reportArgumentType]
+        .persist()
+    )
+
+    tripletCountByNode = (
+        nodeDegrees
+        .map(lambda x: (x[0], (x[1] * (x[1] - 1)) // 2))
+    )
+
+    clusteringCoefficientByNode = (
+            triangleCountByNode
+            # nodeId, (triangleCnt, tripletCnt)
+            .join(tripletCountByNode, PARTITIONCOUNT)
+            # nodeId, triangleCnt / tripletCnt
+            .map(lambda x: (x[0],x[1][0]/x[1][1]))
             )
 
-    #triangleCount = allTriangles.count()
-    #tripleCount = potentialTrianges.count()
+    clusteringCoefficientAvg = (
+            clusteringCoefficientByNode
+            .map(lambda x: x[1])
+            .mean()
+            )
 
-    #potentialTrianges.unpersist()
+    writeFloat(clusteringCoefficientAvg, "avgClusteringCoefficient")
 
-    writeInt(allTriangles.count(), "triangleCount")
-    writeInt(allTriples.count(), "tripleCount")
-    #writeFloat(triangleCount / tripleCount, "clusteringCoefficient")
