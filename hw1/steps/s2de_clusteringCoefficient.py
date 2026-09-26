@@ -44,7 +44,7 @@ def run():
             ) 
 
     uniqueTriangleCount = allTriangles.count() // 3
-    uniqueTripletCount = allTriples.count()
+    uniqueTripletCount = allTriples.count() // 3
     writeInt(uniqueTriangleCount, "triangleCount")
     writeInt(uniqueTripletCount, "tripletCount")
     writeFloat((uniqueTriangleCount*3) / uniqueTripletCount, "fractionClosedTriangles")
@@ -53,14 +53,6 @@ def run():
             bidirectionalEdges
             .map(lambda x: (x[0],1))
             .reduceByKey(lambda x,y: x+y) # pyright:ignore[reportArgumentType]
-            )
-
-    tripletCountByNodeAlt = (
-            degreeByNode
-            .map(lambda x: (
-                x[0],
-                ((x[1] * (x[1]-1)) // 2)
-                ))
             )
 
     writeInt(degreeByNode.count(), "degreeByNodeCount")
@@ -73,13 +65,6 @@ def run():
             .map(lambda x: (x[0], 0 if x[1][1] is None else x[1][1]))
             ).persist()
 
-    degreeEqualityCheck = (
-            tripletCountByNodeAlt
-            .join(tripletCountByNode)
-            .filter(lambda x: x[1][0]!=x[1][1])
-            )
-
-    writeInt(degreeEqualityCheck.count(), "degreesUnequalToTripletCount")
 
     writeInt(tripletCountByNode.count(), "byNodeTripletCount")
 
@@ -94,7 +79,25 @@ def run():
 
     writeInt(triangleCountByNode.count(), "byNodeTriangleCount")
 
+    def computeClustering(x: tuple[int, tuple[int,int]]):
+        vertex = x[0]
+        connectedTripleCount = x[1][0]
+        tripleCount = x[1][1]
+        if tripleCount == 0:
+            clustering = 0
+        else:
+            clustering = (connectedTripleCount*2) / tripleCount
+        return (vertex, clustering)
 
-    writeInt(uniqueTriangleCount, "triangleCount")
-    #writeInt(totalTripletsSum, "tripletCount") # Use the sum of node triplets as the denominator
-    #writeFloat((uniqueTriangleCount * 3) / totalTripletsSum, "fractionClosedTriangles")
+    clusteringByNode = (
+            triangleCountByNode
+            .join(tripletCountByNode)
+            .map(computeClustering)
+            )
+
+    clusteringAverage = (
+            clusteringByNode
+            .map(lambda x: x[1])
+            ).mean()
+
+    writeFloat(clusteringAverage, "clusteringAverage")
