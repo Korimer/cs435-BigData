@@ -1,4 +1,4 @@
-from steps import utils
+import steps.utils as utils
 import steps.setup as setup
 import steps.s1_task1 as s1
 import steps.s2a_uniqueNodes as s2a

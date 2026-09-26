@@ -8,14 +8,10 @@ outputCount = 1 if len(sys.argv) < 3 else int(sys.argv[2])
 
 outputDict: dict[str,Any] = {}
 
-def writeRDD(rdd: RDD, dest: str):
-    outputDict[dest] = (
-            rdd
-            .map(str)
-            .collect()
-            )
-
 def writeInt(i: int, dest: str):
+    outputDict[dest] = i
+
+def writeFloat(i: float, dest: str):
     outputDict[dest] = i
     
 def printOutcomes():
