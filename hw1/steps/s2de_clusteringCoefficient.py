@@ -49,15 +49,8 @@ def run():
     writeInt(uniqueTripletCount, "tripletCount")
     writeFloat((uniqueTriangleCount*3) / uniqueTripletCount, "fractionClosedTriangles")
 
-    degreeByNode = (
-            bidirectionalEdges
-            .map(lambda x: (x[0],1))
-            .reduceByKey(lambda x,y: x+y) # pyright:ignore[reportArgumentType]
-            )
 
-    writeInt(degreeByNode.count(), "degreeByNodeCount")
-
-    tripletCountByNode = (
+    tripletCountByNodeWithDefault = (
             uniqueNodes
             .map(lambda x: (x,None))
             # nodeId, (None, tripletCount|None)
@@ -65,10 +58,11 @@ def run():
             .map(lambda x: (x[0], 0 if x[1][1] is None else x[1][1]))
             ).persist()
 
-
     writeInt(tripletCountByNode.count(), "byNodeTripletCount")
+    writeInt(tripletCountByNodeWithDefault.count(), "byNodeTripletCountWithDefault")
 
-    triangleCountByNode = (
+
+    triangleCountByNodeWithDefault = (
             uniqueNodes
             # placeholder None so that the RDD is in (K,V) format
             .map(lambda x: (x,None))
@@ -78,6 +72,7 @@ def run():
             ).persist()
 
     writeInt(triangleCountByNode.count(), "byNodeTriangleCount")
+    writeInt(triangleCountByNodeWithDefault.count(), "byNodeTriangleCountWithDefault")
 
     def computeClustering(x: tuple[int, tuple[int,int]]):
         vertex = x[0]
@@ -90,8 +85,8 @@ def run():
         return (vertex, clustering)
 
     clusteringByNode = (
-            triangleCountByNode
-            .join(tripletCountByNode)
+            triangleCountByNodeWithDefault
+            .join(tripletCountByNodeWithDefault)
             .map(computeClustering)
             )
 
@@ -101,3 +96,34 @@ def run():
             ).mean()
 
     writeFloat(clusteringAverage, "clusteringAverage")
+
+    # sanity check
+    degreeByNode = (
+            bidirectionalEdges
+            .map(lambda x: (x[0],1))
+            .reduceByKey(lambda x,y: x+y) # pyright:ignore[reportArgumentType]
+            )
+
+    writeInt(degreeByNode.count(), "degreeByNodeCount")
+
+    tripletCountByNodeAlt = (
+            degreeByNode
+            .map(lambda x: (
+                x[0],
+                ((x[1] * (x[1]-1)) // 2)
+                ))
+            )
+
+    degreeEqualityCheck = (
+            tripletCountByNodeAlt
+            .leftOuterJoin(tripletCountByNodeWithDefault)
+            .filter(lambda x: x[1][0]!=x[1][1])
+            )
+    degreeEqualityCheck2 = (
+            tripletCountByNodeWithDefault
+            .leftOuterJoin(tripletCountByNodeAlt)
+            .filter(lambda x: x[1][0]!=x[1][1])
+            )
+
+    writeInt(degreeEqualityCheck.count(), "degreesUnequalToTripletCount")
+    writeInt(degreeEqualityCheck2.count(), "degreesUnequalToTripletCount2")
