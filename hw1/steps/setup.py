@@ -4,7 +4,7 @@ from pyspark import RDD
 from pyspark.sql import SparkSession
 
 spark: SparkSession
-baseData: RDD
+baseData: RDD # pyright:ignore[reportMissingTypeArgument]
 
 def run():
     datasource = "/hw1/data.txt" if len(sys.argv) < 2 else sys.argv[1]

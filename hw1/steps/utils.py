@@ -1,3 +1,5 @@
+# pyright: reportMissingTypeArgument=false
+
 import sys
 from pyspark import RDD
 

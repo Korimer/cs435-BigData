@@ -14,6 +14,8 @@ def run():
     bidirectionalEdges = (
         uniqueEdges
         .union(inverseUniqueEdges)
+        # suggested to me, via google Gemini, for optimization
+        .partitionBy(32, hash)
         .persist()
     )
     writeInt(bidirectionalEdges.count(), "allEdgesCount")
@@ -64,6 +66,10 @@ def run():
         curGroups = propagate_groups(curGroups)
         curGroups.localCheckpoint()
 
+        # diameter is 21, this prevents me from looping endlessly if my same_groups logic is screwy
+        if loopcount == 22:
+            raise Exception("looping too long!")
+
     prevGroups.unpersist()
 
     writeChk(curGroups, groupChkName, loopcount)
@@ -72,19 +78,18 @@ def run():
     idOfLargestGroup = (
             curGroups
             # groupID, count
-            .map(lambda x: (x[1], 1))
+            .map(lambda x: (x[1], 1)) 
             # groupID, count
-            .reduceByKey(lambda x,y: (x+y))
+            .reduceByKey(lambda x,y: (x+y)) # pyright:ignore[reportArgumentType]
             # groupID, count (sorted by count)
-            .sortBy(lambda x: x[1], ascending=False)
-            .collect()
+            .max(key=lambda x: x[1]) # pyright:ignore[reportArgumentType]
             )[0]
 
     largestGroupNodes = (
             curGroups
             .filter(lambda x: x[1] == idOfLargestGroup)
-            .persist()
             )
+    largestGroupNodes.localCheckpoint()
     
     writeInt(largestGroupNodes.count(), "nodeCountOfLargestGroup")
     curGroups.unpersist()
