@@ -1,3 +1,4 @@
+from . import s1_task1
 from . import s2a_uniqueNodes
 from . import s2bc_graphGrouping
 
@@ -7,12 +8,13 @@ from .setup import PARTITIONCOUNT
 
 def run():
     bidirectionalEdges = s2bc_graphGrouping.bidirectionalEdges
+    monodirectionalEdges = s1_task1.monodirectionalEdges
     uniqueNodes = s2a_uniqueNodes.uniqueNodes
 
     # a list of edges, which, if present in bidirectionalEdges, indicate the presence of a triangle
-    allTriples = (
+    allTriplets = (
             bidirectionalEdges
-            # nodeId, (neighbor1, neighbor2)
+            # vertex, (edge1, edge2)
             .join(bidirectionalEdges, PARTITIONCOUNT)
             # Removes duplicates like (1,1) or (1,2) and (2,1)
             .filter(lambda x: x[1][0] < x[1][1])
@@ -20,20 +22,27 @@ def run():
             .map(lambda x: (x[0], (x[0],x[1][0],x[1][1])))
             ).persist()
 
+    # vertex, 
     tripletCountByNode = (
-            allTriples
+            allTriplets
             .map(lambda x: (x[0], 1))
             .reduceByKey(lambda x,y: x+y) # pyright:ignore[reportArgumentType]
             )
 
     # edge1, triangle(vertex, edge1, edge2)
-    allTriples_adj = allTriples.map(lambda x: (x[1][1], x[1]))
+    allTriplets_adj = allTriplets.map(lambda x: (x[1][1], x[1]))
 
     allTriangles = (
-            allTriples_adj
+            allTriplets_adj
             # nodeId, (triangle, edge2)
             .join(bidirectionalEdges, PARTITIONCOUNT)
+            # x[0] = edge1 of triangle
+            # x[1][0][2] = edge2 of triangle
+            # x[1][1] = edge2 of bidirectionalEdges
+            # thus we're checking if edge1, edge2 of the triangle exists in bidirectionalEdges
             .filter(lambda x: x[1][0][2] == x[1][1])
+            # x[1][0][0] = vertex of triangle
+            .map(lambda x: (x[1][0][2], x[1]))
             ).persist()
 
     # nodeId, int
@@ -44,7 +53,7 @@ def run():
             ) 
 
     uniqueTriangleCount = allTriangles.count() // 3
-    uniqueTripletCount = allTriples.count() // 3
+    uniqueTripletCount = allTriplets.count() // 3
     writeInt(uniqueTriangleCount, "triangleCount")
     writeInt(uniqueTripletCount, "tripletCount")
     writeFloat((uniqueTriangleCount*3) / uniqueTripletCount, "fractionClosedTriangles")
@@ -84,18 +93,37 @@ def run():
             clustering = (connectedTripleCount*2) / tripleCount
         return (vertex, clustering)
 
+    # clustering attempts
+
     clusteringByNode = (
-            triangleCountByNodeWithDefault
-            .join(tripletCountByNodeWithDefault)
-            .map(computeClustering)
-            )
+        triangleCountByNodeWithDefault
+        .join(tripletCountByNodeWithDefault)
+        # filter nonzero divisor
+        .map(computeClustering)
+    )
 
     clusteringAverage = (
-            clusteringByNode
-            .map(lambda x: x[1])
-            ).mean()
+        clusteringByNode
+        .map(lambda x: x[1])
+        .mean()
+    )
+
+    clusteringByNodeFilter = (
+        triangleCountByNodeWithDefault
+        .join(tripletCountByNodeWithDefault)
+        # filter nonzero divisor
+        .filter(lambda x: x[1][1] > 0)
+        .map(computeClustering)
+    )
+
+    clusteringAverageFilter = (
+        clusteringByNodeFilter
+        .map(lambda x: x[1])
+        .mean()
+    )
 
     writeFloat(clusteringAverage, "clusteringAverage")
+    writeFloat(clusteringAverageFilter, "clusteringAverageWithFilter")
 
     # sanity check
     degreeByNode = (
