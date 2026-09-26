@@ -5,11 +5,12 @@ from .utils import writeInt
 from . import setup
 
 uniqueNodes: RDD[int]
+uniqueNodeCount: int
 
 def run():
     baseData = setup.baseData
 
-    global uniqueNodes
+    global uniqueNodes, uniqueNodeCount
 
     allNodes = (
         baseData
@@ -17,6 +18,7 @@ def run():
     )
 
     uniqueNodes = allNodes.distinct()
-    writeInt(uniqueNodes.count(), "nodeCount")
+    uniqueNodeCount = uniqueNodes.count()
+    writeInt(uniqueNodeCount, "nodeCount")
 
     baseData.unpersist()

@@ -1,3 +1,4 @@
+from . import s2a_uniqueNodes
 from . import s2bc_graphGrouping
 
 from .utils import writeFloat, writeInt
@@ -6,6 +7,7 @@ from .setup import PARTITIONCOUNT
 
 def run():
     bidirectionalEdges = s2bc_graphGrouping.bidirectionalEdges
+    uniqueNodes = s2a_uniqueNodes.uniqueNodes
 
     # a list of edges, which, if present in bidirectionalEdges, indicate the presence of a triangle
     allTriples = (
@@ -18,6 +20,12 @@ def run():
             .map(lambda x: (x[0], (x[0],x[1][0],x[1][1])))
             ).persist()
 
+    tripletCountByNode = (
+            allTriples
+            .map(lambda x: (x[0], 1))
+            .reduceByKey(lambda x,y: x+y) # pyright:ignore[reportArgumentType]
+            )
+
     # edge1, triangle(vertex, edge1, edge2)
     allTriples_adj = allTriples.map(lambda x: (x[1][1], x[1]))
 
@@ -28,45 +36,65 @@ def run():
             .filter(lambda x: x[1][0][2] == x[1][1])
             ).persist()
 
+    # nodeId, int
+    triangleCountByNode = (
+            allTriangles
+            .map(lambda x: (x[0], 1))
+            .reduceByKey(lambda x,y: x+y) # pyright:ignore[reportArgumentType]
+            ) 
+
     uniqueTriangleCount = allTriangles.count() // 3
     uniqueTripletCount = allTriples.count()
     writeInt(uniqueTriangleCount, "triangleCount")
     writeInt(uniqueTripletCount, "tripletCount")
     writeFloat((uniqueTriangleCount*3) / uniqueTripletCount, "fractionClosedTriangles")
 
-    triangleCountByNode = (
-            allTriangles
-            .map(lambda x: (x[0], 1))
+    degreeByNode = (
+            bidirectionalEdges
+            .map(lambda x: (x[0],1))
             .reduceByKey(lambda x,y: x+y) # pyright:ignore[reportArgumentType]
             )
 
+    tripletCountByNodeAlt = (
+            degreeByNode
+            .map(lambda x: (
+                x[0],
+                ((x[1] * (x[1]-1)) // 2)
+                ))
+            )
+
+    writeInt(degreeByNode.count(), "degreeByNodeCount")
+
     tripletCountByNode = (
-            bidirectionalEdges
-            .map(lambda x: (x[0], 1))
-            .reduceByKey(lambda a, b: a + b) #pyright:ignore[reportArgumentType]
-            .map(lambda x: (x[0], (x[1] * (x[1] - 1)) // 2))
+            uniqueNodes
+            .map(lambda x: (x,None))
+            # nodeId, (None, tripletCount|None)
+            .leftOuterJoin(tripletCountByNode)
+            .map(lambda x: (x[0], 0 if x[1][1] is None else x[1][1]))
+            ).persist()
+
+    degreeEqualityCheck = (
+            tripletCountByNodeAlt
+            .join(tripletCountByNode)
+            .filter(lambda x: x[1][0]!=x[1][1])
             )
 
-    def divideIfNotNone(x: tuple[int,tuple[int,int|None]]):
-        vertex = x[0]
-        tripletCnt = x[1][0]
-        triangleCnt = 0 if x[1][1] is None else x[1][1]
+    writeInt(degreeEqualityCheck.count(), "degreesUnequalToTripletCount")
 
-        return vertex, triangleCnt / tripletCnt
+    writeInt(tripletCountByNode.count(), "byNodeTripletCount")
 
-    clusteringCoefficientByNode = (
-            tripletCountByNode
-            .filter(lambda x: x[1] != 0) # remove nodes with 0 triplets
-            # nodeId, (triangleCnt, tripletCnt)
-            .leftOuterJoin(triangleCountByNode, PARTITIONCOUNT)
-            .map(divideIfNotNone)
-            )
+    triangleCountByNode = (
+            uniqueNodes
+            # placeholder None so that the RDD is in (K,V) format
+            .map(lambda x: (x,None))
+            # nodeId, (None, triangleCnt|None)
+            .leftOuterJoin(triangleCountByNode)
+            .map(lambda x: (x[0], 0 if x[1][1] is None else x[1][1]))
+            ).persist()
 
-    clusteringCoefficientAvg = (
-            clusteringCoefficientByNode
-            .map(lambda x: x[1])
-            .mean()
-            )
+    writeInt(triangleCountByNode.count(), "byNodeTriangleCount")
 
-    writeFloat(clusteringCoefficientAvg, "avgClusteringCoefficient")
 
+    writeInt(uniqueTriangleCount, "triangleCount")
+    #writeInt(totalTripletsSum, "tripletCount") # Use the sum of node triplets as the denominator
+    #writeFloat((uniqueTriangleCount * 3) / totalTripletsSum, "fractionClosedTriangles")

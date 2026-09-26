@@ -4,7 +4,7 @@ from pyspark import RDD
 from pyspark.sql import SparkSession
 
 spark: SparkSession
-baseData: RDD # pyright:ignore[reportMissingTypeArgument]
+baseData: RDD[tuple[int,int]]
 PARTITIONCOUNT = 16
 
 def run():
