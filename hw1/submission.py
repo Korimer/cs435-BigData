@@ -1,4 +1,5 @@
 import steps.setup as setup
+import steps.utils as utils
 import steps.s1_task1 as s1
 import steps.s2a_uniqueNodes as s2a
 import steps.s2bc_graphGrouping as s2bc

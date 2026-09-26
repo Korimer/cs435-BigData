@@ -4,7 +4,7 @@ from pyspark.sql import DataFrame
 import pyspark.sql.functions as F
 
 from . import s1_task1
-from .utils import writeDF, writeInt
+from .utils import mostRecentCheckpoint, writeCheckpoint, writeDF, writeInt
 
 allEdges: DataFrame
 
@@ -66,27 +66,29 @@ def run():
 
     prevGroups = None
     # groupID starts as the same thing as node id
-    curGroups = allEdges.withColumn("groupID",F.col("nodeID")).localCheckpoint(eager=True)
+
+    groupCheckpoint = "groupPropogationGeneration"
+    checkpoint = mostRecentCheckpoint(groupCheckpoint)
+
+    initial_loopcount, curGroups = checkpoint
+    
+    if curGroups is None:
+        curGroups = allEdges.withColumn("groupID",F.col("nodeID")).localCheckpoint(eager=True)
+        loopcount = 0
+    else:
+        loopcount = initial_loopcount
+    
+    prevGroups = propogate_groups(curGroups)
 
     writeInt(curGroups.count(), "initialCurGroupCount")
-    writeInt(propogate_groups(curGroups).count(), "firstIterCurGroupCount")
-
-    loopcount = 0
 
     while not same_groups(prevGroups, curGroups):
-        if prevGroups is not None:
-            prevGroups.unpersist()
-
-        # Proceed through several generations, rather than checking each one
-        for _ in range(5):
-            curGroups = propogate_groups(curGroups)
-
-        newGroups = curGroups.localCheckpoint(eager=True)
-
+        prevGroups = curGroups
+        curGroups = propogate_groups(curGroups).localCheckpoint(eager=True)
         loopcount += 1
 
-        prevGroups = curGroups
-        curGroups = newGroups
+    if loopcount != initial_loopcount:
+        writeCheckpoint(curGroups,groupCheckpoint,loopcount)
 
     groupedNodes = curGroups
 
