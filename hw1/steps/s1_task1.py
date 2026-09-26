@@ -1,9 +1,10 @@
 from pyspark import RDD
 
 from . import setup
+from .mytypes import *
 from .utils import writeRDD, writeInt
 
-uniqueEdges: RDD[tuple[int,int]]
+monoDirectionalEdges: NodeToNeighbor
 
 def run():
     baseData = setup.baseData

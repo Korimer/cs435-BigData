@@ -1,128 +1,99 @@
-from pyspark import RDD
-
 from . import s1_task1
+from .mytypes import *
 from .utils import mostRecentChk, writeChk, writeRDD, writeInt
-from . import setup
 
-allEdges: RDD[tuple[int,int,int]]
+bidirectionalEdges: NodeToNeighbor
 
 def run():
     uniqueEdges = s1_task1.uniqueEdges
-    global allEdges
+    global bidirectionalEdges
 
     inverseUniqueEdges = uniqueEdges.map(
         lambda edge: (edge[1], edge[0])
     )
-    allEdges = (
+    bidirectionalEdges = (
         uniqueEdges
         .union(inverseUniqueEdges)
-        .map(lambda edge: (edge[0], edge[1], edge[0]))
         .persist()
     )
-    writeInt(allEdges.count(), "allEdgesCount")
-    def same_groups(prevRDD: RDD, curRDD: RDD):
+    writeInt(bidirectionalEdges.count(), "allEdgesCount")
 
-        prevGroups = (
-            prevRDD
-            .map(lambda x: (x[0], x[2]))
-        )
-        curGroups = (
-            curRDD
-            .map(lambda x: (x[0], x[2]))
-        )
+    def same_groups(newGroups: NodeToGroup, oldGroups: NodeToGroup) -> bool:
+        return newGroups.subtract(oldGroups).isEmpty()
 
-        return prevGroups.subtract(curGroups).isEmpty()
+    def propagate_groups(groupRDD: NodeToGroup) -> NodeToGroup:
+        groupsViaEdges = (
+                bidirectionalEdges
+                # nodeID, (neighborID, groupID)
+                .join(groupRDD)
+                # neighborID, groupID
+                .map(lambda x: (x[1][0], x[1][1]))
+                )
 
-    def propagate_groups(rdd):
-        groups = (
-            rdd
-            .map(lambda x: (x[0], x[2]))
-            .distinct()
-        )
+        minimumGroups = (
+                groupRDD
+                # a whole lot of nodeID, groupID
+                .union(groupsViaEdges)
+                .reduceByKey(min)
+                )
 
-        neighborGroups = (
-            rdd
-            .map(lambda x: (x[1], x[0]))
-            .join(groups)
-            .map(lambda x: (x[1][0], x[1][1]))
-        )
+        return minimumGroups
 
-        newGroups = (
-            groups
-            .union(neighborGroups)
-            .reduceByKey(min)
-        )
+    
+    groupChkName = "groupPropogationGeneration"
 
-        return (
-            rdd
-            .map(lambda x: (x[0], x))
-            .join(newGroups)
-            .map(lambda x: (
-                x[1][0][0],
-                x[1][0][1],
-                x[1][1]
-            ))
-        )
-    groupCheckpoint = "groupPropogationGeneration"
-    initial_loopcount, curGroups = mostRecentChk(groupCheckpoint)
+    initial_loopcount, curGroups = mostRecentChk(groupChkName)
     if curGroups is None:
         curGroups = (
-            allEdges
-            .map(lambda x: (x[0], x[1], x[0]))
+            bidirectionalEdges
+            # initial groupID == nodeID
+            .map(lambda x: (x[0], x[0]))
             .persist()
         )
-        curGroups.count()
         loopcount = 0
     else:
         loopcount = initial_loopcount
         curGroups = curGroups.persist()
+
     prevGroups = propagate_groups(curGroups).persist()
-    writeInt(curGroups.count(), "initialCurGroupCount")
+
     while not same_groups(prevGroups, curGroups):
+        loopcount += 1
         prevGroups.unpersist()
         prevGroups = curGroups
-        curGroups = propagate_groups(curGroups).persist()
-        curGroups.count()
-        loopcount += 1
-    if loopcount != initial_loopcount:
-        writeChk(curGroups, groupCheckpoint, loopcount)
-    groupedNodes = curGroups
-    writeRDD(groupedNodes, "finalGroupList")
-    groupCount = (
-        groupedNodes
-        .map(lambda x: x[2])
-        .distinct()
-        .count()
-    )
-    writeInt(groupCount, "numberOfGroups")
+        curGroups = propagate_groups(curGroups)
+        curGroups.localCheckpoint()
 
+    prevGroups.unpersist()
 
-    groupSizes = (
-        groupedNodes
-        .map(lambda x: (x[2], 1))
-        .reduceByKey(lambda a, b: a + b)
-    )
+    writeChk(curGroups, groupChkName, loopcount)
+    writeRDD(curGroups, "finalGroups")
+
     idOfLargestGroup = (
-        groupSizes
-        .takeOrdered(
-            1,
-            key=lambda x: (-x[1], x[0])
-        )[0][0]
-    )
-    largestGroupEdges = (
-        groupedNodes
-        .filter(lambda x: x[2] == idOfLargestGroup)
-        .persist()
-    )
+            curGroups
+            # groupID, count
+            .map(lambda x: (x[1], 1))
+            # groupID, count
+            .reduceByKey(lambda x,y: (x+y))
+            # groupID, count (sorted by count)
+            .sortBy(lambda x: x[1], ascending=False)
+            .collect()
+            )[0]
 
-    numEdgesInLargestGroup = largestGroupEdges.count() // 2
-    numNodesInLargestGroup = (
-        largestGroupEdges
-        .map(lambda x: x[0])
-        .distinct()
-        .count()
-    )
-    writeInt(idOfLargestGroup, "idOfLargestGroup")
-    writeInt(numEdgesInLargestGroup, "numEdgesOfLargestGroup")
-    writeInt(numNodesInLargestGroup, "numNodesOfLargestGroup")
-    largestGroupEdges.unpersist()
+    largestGroupNodes = (
+            curGroups
+            .filter(lambda x: x[1] == idOfLargestGroup)
+            .persist()
+            )
+    
+    writeInt(largestGroupNodes.count(), "nodeCountOfLargestGroup")
+    curGroups.unpersist()
+
+    largestGroupEdges = (
+            bidirectionalEdges
+            # nodeID, (groupID, neighborID)
+            .join(largestGroupNodes)
+            )
+
+    writeInt(largestGroupEdges.count(), "edgeCountOfLargestGroup")
+    largestGroupNodes.unpersist()

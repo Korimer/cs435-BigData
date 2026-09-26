@@ -1,5 +1,6 @@
 from pyspark import RDD
 
+from .mytypes import *
 from .utils import writeRDD, writeInt
 from . import setup
 
