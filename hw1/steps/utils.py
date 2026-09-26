@@ -27,7 +27,7 @@ def writeInt(i: int, dest: str):
      .saveAsTextFile("/hw1/out/" + dest + "/")
     )
 
-def writeCheckpoint(df: DataFrame, dest: str, generation: int):
+def writeChk(df: DataFrame, dest: str, generation: int):
     _writeDF(
         df,
         "/hw1/checkpoint/" + dest + "_generation_" + str(generation)
@@ -40,7 +40,7 @@ def writeCheckpoint(df: DataFrame, dest: str, generation: int):
         .saveAsTextFile("/hw1/checkpoint/" + dest + "_latest")
     )
 
-def mostRecentCheckpoint(dest: str) -> tuple[int, DataFrame | None]:
+def mostRecentChk(dest: str) -> tuple[int, DataFrame | None]:
     latest_path = "/hw1/checkpoint/" + dest + "_latest"
 
     try:

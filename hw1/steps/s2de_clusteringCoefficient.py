@@ -84,6 +84,7 @@ def run():
             edgeCount
             .agg(F.sum("connectedTripleCount").alias("totalTripleCount"))
             )
+    writeDF(totalEdgeCount, "connectedTripleCount")
     fractionOfTrianglesClosed = (
             tripleTriangleCount
             .crossJoin(totalEdgeCount)
@@ -96,6 +97,17 @@ def run():
             )
 
     writeDF(fractionOfTrianglesClosed, "fractionOfClosedTriples")
+
+
+    degrees = allEdges.groupBy("nodeID").count()
+
+    degrees.agg(
+        F.count("*").alias("numNodes"),
+        F.sum("count").alias("degreeSum"),
+        F.avg("count").alias("avgDegree"),
+        F.min("count").alias("minDegree"),
+        F.max("count").alias("maxDegree")
+    ).show()
 
 
 

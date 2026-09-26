@@ -4,7 +4,7 @@ from pyspark.sql import DataFrame
 import pyspark.sql.functions as F
 
 from . import s1_task1
-from .utils import mostRecentCheckpoint, writeCheckpoint, writeDF, writeInt
+from .utils import mostRecentChk, writeChk, writeDF, writeInt
 
 allEdges: DataFrame
 
@@ -26,6 +26,8 @@ def run():
                 )
                 .persist()
                 )
+
+    writeInt(allEdges.count(),"allEdgesCount")
 
     def same_groups(prevDF: DataFrame | None, curDF: DataFrame):
         if prevDF is None:
