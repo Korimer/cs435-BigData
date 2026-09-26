@@ -1,11 +1,13 @@
 from . import s1_task1
 from .mytypes import *
-from .utils import mostRecentChk, writeChk, writeRDD, writeInt
+from .utils import writeInt
+from .setup import PARTITIONCOUNT
 
 bidirectionalEdges: NodeToNeighbor
 
 def run():
     uniqueEdges = s1_task1.uniqueEdges
+
     global bidirectionalEdges
 
     inverseUniqueEdges = uniqueEdges.map(
@@ -15,13 +17,13 @@ def run():
         uniqueEdges
         .union(inverseUniqueEdges)
         # suggested to me, via google Gemini, for optimization
-        .partitionBy(32, hash)
+        .partitionBy(PARTITIONCOUNT, hash)
         .persist()
     )
-    writeInt(bidirectionalEdges.count(), "allEdgesCount")
 
     def same_groups(newGroups: NodeToGroup, oldGroups: NodeToGroup) -> bool:
         return newGroups.subtract(oldGroups).isEmpty()
+
 
     def propagate_groups(groupRDD: NodeToGroup) -> NodeToGroup:
         groupsViaEdges = (
@@ -36,30 +38,24 @@ def run():
                 groupRDD
                 # a whole lot of nodeID, groupID
                 .union(groupsViaEdges)
-                .reduceByKey(min)
+                .reduceByKey(min, numPartitions=PARTITIONCOUNT)
                 )
 
         return minimumGroups
 
-    
-    groupChkName = "groupPropogationGeneration"
+    prevGroups = (
+        bidirectionalEdges 
+        # initial groupID == nodeID
+        .map(lambda x: (x[0], x[0]))
+    )
+    prevGroups.localCheckpoint()
 
-    initial_loopcount, curGroups = mostRecentChk(groupChkName)
-    if curGroups is None:
-        curGroups = (
-            bidirectionalEdges
-            # initial groupID == nodeID
-            .map(lambda x: (x[0], x[0]))
-            .persist()
-        )
-        loopcount = 0
-    else:
-        loopcount = initial_loopcount
-        curGroups = curGroups.persist()
-
-    prevGroups = propagate_groups(curGroups).persist()
-
+    curGroups = propagate_groups(prevGroups)
+    curGroups.localCheckpoint()
+    loopcount = 0
     while not same_groups(prevGroups, curGroups):
+        if not curGroups.isLocallyCheckpointed() or not prevGroups.isLocallyCheckpointed():
+            raise Exception("Inexplicably, the localCheckpoint failed")
         loopcount += 1
         prevGroups.unpersist()
         prevGroups = curGroups
@@ -72,8 +68,7 @@ def run():
 
     prevGroups.unpersist()
 
-    writeChk(curGroups, groupChkName, loopcount)
-    writeRDD(curGroups, "finalGroups")
+    writeInt(loopcount, "finalLoopCount")
 
     idOfLargestGroup = (
             curGroups
@@ -100,5 +95,5 @@ def run():
             .join(largestGroupNodes)
             )
 
-    writeInt(largestGroupEdges.count(), "edgeCountOfLargestGroup")
+    writeInt(largestGroupEdges.count() // 2, "edgeCountOfLargestGroup")
     largestGroupNodes.unpersist()

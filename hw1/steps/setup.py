@@ -5,6 +5,7 @@ from pyspark.sql import SparkSession
 
 spark: SparkSession
 baseData: RDD # pyright:ignore[reportMissingTypeArgument]
+PARTITIONCOUNT = 32
 
 def run():
     datasource = "/hw1/data.txt" if len(sys.argv) < 2 else sys.argv[1]
