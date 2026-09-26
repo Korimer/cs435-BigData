@@ -39,25 +39,27 @@ def run():
             .map(lambda x: (x[0], 1))
             .reduceByKey(lambda x,y: x+y) # pyright:ignore[reportArgumentType]
             )
-    
-    nodeDegrees = (
-        bidirectionalEdges
-        .map(lambda x: (x[0], 1))
-        .reduceByKey(lambda a, b: a + b) #pyright:ignore[reportArgumentType]
-        .persist()
-    )
 
     tripletCountByNode = (
-        nodeDegrees
-        .map(lambda x: (x[0], (x[1] * (x[1] - 1)) // 2))
-    )
+            bidirectionalEdges
+            .map(lambda x: (x[0], 1))
+            .reduceByKey(lambda a, b: a + b) #pyright:ignore[reportArgumentType]
+            .map(lambda x: (x[0], (x[1] * (x[1] - 1)) // 2))
+            )
+
+    def divideIfNotNone(x: tuple[int,tuple[int,int|None]]):
+        vertex = x[0]
+        tripletCnt = x[1][0]
+        triangleCnt = 0 if x[1][1] is None else x[1][1]
+
+        return vertex, triangleCnt / tripletCnt
 
     clusteringCoefficientByNode = (
-            triangleCountByNode
+            tripletCountByNode
+            .filter(lambda x: x[1] != 0) # remove nodes with 0 triplets
             # nodeId, (triangleCnt, tripletCnt)
-            .join(tripletCountByNode, PARTITIONCOUNT)
-            # nodeId, triangleCnt / tripletCnt
-            .map(lambda x: (x[0],x[1][0]/x[1][1]))
+            .leftOuterJoin(triangleCountByNode, PARTITIONCOUNT)
+            .map(divideIfNotNone)
             )
 
     clusteringCoefficientAvg = (
