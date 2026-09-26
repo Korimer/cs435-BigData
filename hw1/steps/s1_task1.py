@@ -1,28 +1,35 @@
-from pyspark.sql import DataFrame
-from pyspark.sql.functions import col
-import pyspark.sql.functions as F
+from pyspark import RDD
 
 from . import setup
-from .utils import writeDF, writeInt
+from .utils import writeRDD, writeInt
 
-uniqueEdges: DataFrame
+uniqueEdges: RDD[tuple[int,int]]
 
 def run():
     baseData = setup.baseData
-    writeDF(baseData, "baseData")
+    writeRDD(baseData, "baseData")
 
-    noSelfLoops = baseData.filter(col("src") != col("dst")).persist()
-    writeDF(noSelfLoops, "noSelfLoops")
+    noSelfLoops = (
+        baseData
+        .filter(lambda edge: edge[0] != edge[1])
+        .persist()
+    )
+
+    writeRDD(noSelfLoops, "noSelfLoops")
 
     global uniqueEdges
 
-    uniqueEdges = (noSelfLoops
-                   .select(
-                       F.least("src","dst").alias("src"),
-                       F.greatest("src","dst").alias("dst"),
-                       )
-                   .distinct()
-                   .persist())
-    writeDF(uniqueEdges, "uniqueEdges")
+    uniqueEdges = (
+        noSelfLoops
+        .map(lambda edge: (
+            min(edge[0], edge[1]),
+            max(edge[0], edge[1])
+        ))
+        .distinct()
+        .persist()
+    )
+
+    writeRDD(uniqueEdges, "uniqueEdges")
     writeInt(uniqueEdges.count(), "edgeCount")
+
     noSelfLoops.unpersist()

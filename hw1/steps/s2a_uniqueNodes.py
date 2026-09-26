@@ -1,23 +1,28 @@
-from pyspark.sql import DataFrame
-import pyspark.sql.functions as F
+from pyspark import RDD
 
-from .utils import writeDF, writeInt
+from .utils import writeRDD, writeInt
 from . import setup
 
-uniqueNodes: DataFrame
+uniqueNodes: RDD[int]
 
 def run():
     baseData = setup.baseData
+
     global uniqueNodes
-    allNodes = (baseData
-                .select(
-                    F.explode(F.array("src","dst")).alias("src")
-                    )
-                .persist()
-                )
-    writeDF(allNodes,"allNodes")
+
+    allNodes = (
+        baseData
+        .flatMap(lambda edge: [edge[0], edge[1]])
+        .persist()
+    )
+
+    writeRDD(allNodes, "allNodes")
+
     baseData.unpersist()
+
     uniqueNodes = allNodes.distinct()
-    writeDF(uniqueNodes,"uniqueNodes")
-    writeInt(uniqueNodes.count(),"nodeCount")
+
+    writeRDD(uniqueNodes, "uniqueNodes")
+    writeInt(uniqueNodes.count(), "nodeCount")
+
     allNodes.unpersist()

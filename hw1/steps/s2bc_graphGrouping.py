@@ -1,121 +1,128 @@
-from pyspark.sql import DataFrame
-
-
-import pyspark.sql.functions as F
+from pyspark import RDD
 
 from . import s1_task1
-from .utils import mostRecentChk, writeChk, writeDF, writeInt
+from .utils import mostRecentChk, writeChk, writeRDD, writeInt
+from . import setup
 
-allEdges: DataFrame
+allEdges: RDD[tuple[int,int,int]]
 
 def run():
     uniqueEdges = s1_task1.uniqueEdges
     global allEdges
 
-    inverseUniqueEdges = uniqueEdges.select(
-            F.col("dst").alias("src"),
-            F.col("src").alias("dst")
-            )
+    inverseUniqueEdges = uniqueEdges.map(
+        lambda edge: (edge[1], edge[0])
+    )
+    allEdges = (
+        uniqueEdges
+        .union(inverseUniqueEdges)
+        .map(lambda edge: (edge[0], edge[1], edge[0]))
+        .persist()
+    )
+    writeInt(allEdges.count(), "allEdgesCount")
+    def same_groups(prevRDD: RDD, curRDD: RDD):
 
-    # "nodeID" = the node; "edges" = list of connected nodes
-    allEdges = (uniqueEdges
-                .union(inverseUniqueEdges)
-                .select(
-                    F.col("src").alias("nodeID"),
-                    F.col("dst").alias("neighborID")
-                )
-                .persist()
-                )
+        prevGroups = (
+            prevRDD
+            .map(lambda x: (x[0], x[2]))
+        )
+        curGroups = (
+            curRDD
+            .map(lambda x: (x[0], x[2]))
+        )
 
-    writeInt(allEdges.count(),"allEdgesCount")
+        return prevGroups.subtract(curGroups).isEmpty()
 
-    def same_groups(prevDF: DataFrame | None, curDF: DataFrame):
-        if prevDF is None:
-            return False
-        prevGroup = prevDF.select("nodeID", "groupID")
-        curGroup = curDF.select("nodeID", "groupID")
-        diffRows = curGroup.exceptAll(prevGroup).limit(1).count()
-        return diffRows == 0
+    def propagate_groups(rdd):
+        groups = (
+            rdd
+            .map(lambda x: (x[0], x[2]))
+            .distinct()
+        )
 
-    def propogate_groups(df: DataFrame):
-        byGroup = df.drop("neighborID").select(
-                F.col("nodeID").alias("neighborID"),
-                F.col("groupID").alias("neighborGroup")
-                )
+        neighborGroups = (
+            rdd
+            .map(lambda x: (x[1], x[0]))
+            .join(groups)
+            .map(lambda x: (x[1][0], x[1][1]))
+        )
 
-        allNeighborGroups = (df
-                             .join(byGroup, on="neighborID", how="inner")
-                             .groupBy("nodeID", "groupID")
-                             .agg(
-                                 F.min("neighborGroup").alias("smallestNeighbor")
-                                 )
-                             .select(
-                                 F.col("nodeID"),
-                                 F.least("groupID","smallestNeighbor").alias("groupID")
-                                 )
-                             )
+        newGroups = (
+            groups
+            .union(neighborGroups)
+            .reduceByKey(min)
+        )
 
-        return (df
-                .drop("groupID") # drop so it can be replaced
-                .join(allNeighborGroups, on="nodeID", how="left")
-                .select(
-                    F.col("nodeID"),
-                    F.col("neighborID"),
-                    F.col("groupID"),
-                    )
-                )
-
-
-    prevGroups = None
-    # groupID starts as the same thing as node id
-
+        return (
+            rdd
+            .map(lambda x: (x[0], x))
+            .join(newGroups)
+            .map(lambda x: (
+                x[1][0][0],
+                x[1][0][1],
+                x[1][1]
+            ))
+        )
     groupCheckpoint = "groupPropogationGeneration"
-    checkpoint = mostRecentCheckpoint(groupCheckpoint)
-
-    initial_loopcount, curGroups = checkpoint
-    
+    initial_loopcount, curGroups = mostRecentChk(groupCheckpoint)
     if curGroups is None:
-        curGroups = allEdges.withColumn("groupID",F.col("nodeID")).localCheckpoint(eager=True)
+        curGroups = (
+            allEdges
+            .map(lambda x: (x[0], x[1], x[0]))
+            .persist()
+        )
+        curGroups.count()
         loopcount = 0
     else:
         loopcount = initial_loopcount
-    
-    prevGroups = propogate_groups(curGroups)
-
+        curGroups = curGroups.persist()
+    prevGroups = propagate_groups(curGroups).persist()
     writeInt(curGroups.count(), "initialCurGroupCount")
-
     while not same_groups(prevGroups, curGroups):
+        prevGroups.unpersist()
         prevGroups = curGroups
-        curGroups = propogate_groups(curGroups).localCheckpoint(eager=True)
+        curGroups = propagate_groups(curGroups).persist()
+        curGroups.count()
         loopcount += 1
-
     if loopcount != initial_loopcount:
-        writeCheckpoint(curGroups,groupCheckpoint,loopcount)
-
+        writeChk(curGroups, groupCheckpoint, loopcount)
     groupedNodes = curGroups
-
-    writeDF(groupedNodes, "finalGroupList")
-
-    groupCount = groupedNodes.select("groupID").distinct().count()
-
+    writeRDD(groupedNodes, "finalGroupList")
+    groupCount = (
+        groupedNodes
+        .map(lambda x: x[2])
+        .distinct()
+        .count()
+    )
     writeInt(groupCount, "numberOfGroups")
 
+
+    groupSizes = (
+        groupedNodes
+        .map(lambda x: (x[2], 1))
+        .reduceByKey(lambda a, b: a + b)
+    )
     idOfLargestGroup = (
-            groupedNodes
-            .groupBy("groupID")
-            .count()
-            .orderBy(F.desc("count"))
-            .drop("count")
-            .limit(1)
-            ).collect()[0]["groupID"]
+        groupSizes
+        .takeOrdered(
+            1,
+            key=lambda x: (-x[1], x[0])
+        )[0][0]
+    )
+    largestGroupEdges = (
+        groupedNodes
+        .filter(lambda x: x[2] == idOfLargestGroup)
+        .persist()
+    )
 
-    # inner join means you drop every column different from the group id
-    largestGroupEdges = groupedNodes.filter(F.col("groupID") == F.lit(idOfLargestGroup))
-    # Divide by 2 since i made edges bi-directional
     numEdgesInLargestGroup = largestGroupEdges.count() // 2
-    numNodesInLargestGroup = largestGroupEdges.select("nodeID").distinct().count()
-
-    writeInt(idOfLargestGroup,"idOfLargestGroup")
-    writeInt(numEdgesInLargestGroup,"numEdgesOfLargestGroup")
-    writeInt(numNodesInLargestGroup,"numNodesOfLargestGroup")
+    numNodesInLargestGroup = (
+        largestGroupEdges
+        .map(lambda x: x[0])
+        .distinct()
+        .count()
+    )
+    writeInt(idOfLargestGroup, "idOfLargestGroup")
+    writeInt(numEdgesInLargestGroup, "numEdgesOfLargestGroup")
+    writeInt(numNodesInLargestGroup, "numNodesOfLargestGroup")
     largestGroupEdges.unpersist()

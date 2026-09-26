@@ -1,11 +1,10 @@
 import sys
 
-from pyspark.sql import DataFrame
+from pyspark import RDD
 from pyspark.sql import SparkSession
-from pyspark.sql.functions import col
 
 spark: SparkSession
-baseData: DataFrame
+baseData: RDD
 
 def run():
     datasource = "/hw1/data.txt" if len(sys.argv) < 2 else sys.argv[1]
@@ -13,10 +12,11 @@ def run():
     global spark, baseData
 
     spark = SparkSession.builder.getOrCreate()
-    rdd = (
-        spark.sparkContext.textFile(datasource)
+
+    baseData = (
+        spark.sparkContext
+        .textFile(datasource)
         .filter(lambda line: not line.startswith("#"))
         .map(lambda line: line.split("\t"))
         .map(lambda x: (int(x[0]), int(x[1])))
     )
-    baseData = spark.createDataFrame(rdd, ["src", "dst"])
