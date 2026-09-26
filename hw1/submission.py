@@ -10,6 +10,6 @@ setup.run()
 s1.run()
 s2a.run()
 s2bc.run()
-#s2de.run()
+s2de.run()
 
 utils.printOutcomes()

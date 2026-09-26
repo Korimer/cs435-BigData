@@ -6,15 +6,15 @@ from .setup import PARTITIONCOUNT
 bidirectionalEdges: NodeToNeighbor
 
 def run():
-    uniqueEdges = s1_task1.uniqueEdges
+    monodirectionalEdges = s1_task1.monodirectionalEdges
 
     global bidirectionalEdges
 
-    inverseUniqueEdges = uniqueEdges.map(
+    inverseUniqueEdges = monodirectionalEdges.map(
         lambda edge: (edge[1], edge[0])
     )
     bidirectionalEdges = (
-        uniqueEdges
+        monodirectionalEdges
         .union(inverseUniqueEdges)
         # suggested to me, via google Gemini, for optimization
         .partitionBy(PARTITIONCOUNT, hash)
@@ -48,19 +48,17 @@ def run():
         # initial groupID == nodeID
         .map(lambda x: (x[0], x[0]))
     )
-    prevGroups.localCheckpoint()
+    prevGroups.persist()
 
     curGroups = propagate_groups(prevGroups)
-    curGroups.localCheckpoint()
+    curGroups.persist()
     loopcount = 0
     while not same_groups(prevGroups, curGroups):
-        if not curGroups.isLocallyCheckpointed() or not prevGroups.isLocallyCheckpointed():
-            raise Exception("Inexplicably, the localCheckpoint failed")
         loopcount += 1
         prevGroups.unpersist()
         prevGroups = curGroups
         curGroups = propagate_groups(curGroups)
-        curGroups.localCheckpoint()
+        curGroups.persist()
 
         # diameter is 21, this prevents me from looping endlessly if my same_groups logic is screwy
         if loopcount == 22:
@@ -84,7 +82,7 @@ def run():
             curGroups
             .filter(lambda x: x[1] == idOfLargestGroup)
             )
-    largestGroupNodes.localCheckpoint()
+    largestGroupNodes.persist()
     
     writeInt(largestGroupNodes.count(), "nodeCountOfLargestGroup")
     curGroups.unpersist()

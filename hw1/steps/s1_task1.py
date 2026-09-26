@@ -4,7 +4,7 @@ from . import setup
 from .mytypes import *
 from .utils import writeInt
 
-monoDirectionalEdges: NodeToNeighbor
+monodirectionalEdges: NodeToNeighbor
 
 def run():
     baseData = setup.baseData
@@ -15,7 +15,7 @@ def run():
         .persist()
     )
 
-    global uniqueEdges
+    global monodirectionalEdges
 
     uniqueEdges = (
         noSelfLoops
@@ -26,6 +26,8 @@ def run():
         .distinct()
         .persist()
     )
+
+    monodirectionalEdges = uniqueEdges
 
     writeInt(uniqueEdges.count(), "edgeCount")
 
