@@ -1,5 +1,4 @@
 from . import s1_task1
-from . import s2a_uniqueNodes
 from . import s2bc_graphGrouping
 
 from .utils import writeFloat, writeInt
@@ -102,21 +101,12 @@ def run():
     writeInt(triplesPerNode.count(), "nodesInTriplesPerNode")
     writeInt(nodesWithTriples.count(), "nodesWithNonzeroTriples")
 
-    totalTriples = (
-        triplesPerNode.map(lambda x: x[1])
-        .sum()
-    )
-    
-    writeFloat((3 * triangleCount) / totalTriples, "networkTransitivity")
-
     def computeClustering(x: tuple[int, tuple[int, int | None]]):
         vertex = x[0]
         tripleCount = x[1][0]
         triangleCount = x[1][1]
         if triangleCount is None:
             return vertex, 0.0
-        if tripleCount == 0:
-            raise Exception("triplecount is 0 but trianglecount was not")
 
         return vertex, (triangleCount / tripleCount)
 
@@ -133,3 +123,16 @@ def run():
     )
 
     writeFloat(avgClusteringPerNode, "avgClusteringByNode")
+
+    totalTriples = (
+        triplesPerNode
+        .map(lambda x: x[1])
+        .sum()
+    )
+
+    # dont count triangles as extra
+    uniqueConnectedTriads = totalTriples - (2 * triangleCount)
+
+    fractionClosedTriangles = float(triangleCount) / uniqueConnectedTriads
+
+    writeFloat(fractionClosedTriangles, "fractionOfClosedTriangles")
