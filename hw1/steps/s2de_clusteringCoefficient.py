@@ -55,11 +55,11 @@ def run():
 
     triangleCycle1 = (
             uniqueTriangles
-            .map(lambda x: cycleTri(x[0],x[1],0))
+            .map(lambda x: cycleTri(x[0],x[1],1))
             )
     triangleCycle2 = (
             uniqueTriangles
-            .map(lambda x: cycleTri(x[0],x[1],1))
+            .map(lambda x: cycleTri(x[0],x[1],2))
             )
 
     trianglesPerNode = (
@@ -84,7 +84,7 @@ def run():
             .reduceByKey(lambda x,y: x+y) # pyright:ignore[reportArgumentType]
             )
 
-    def triplesFromDegree(x: tuple[int,int]):
+    def triplesFromDegree(x: tuple[int,int]) -> tuple[int, int]:
         vertex = x[0]
         degree = x[1]
         return vertex, ((degree) * (degree-1)) // 2
@@ -92,31 +92,44 @@ def run():
     triplesPerNode = (
             edgesPerNode
             .map(triplesFromDegree)
+            ).persist()
+
+    nodesWithTriples = (
+            triplesPerNode
+            .filter(lambda x: x[1] != 0)
             )
 
-    writeInt(triplesPerNode.count(),"nodesInTriplesPerNode")
+    writeInt(triplesPerNode.count(), "nodesInTriplesPerNode")
+    writeInt(nodesWithTriples.count(), "nodesWithNonzeroTriples")
 
-    def computeClustering(x: tuple[int,tuple[int,int|None]]):
+    totalTriples = (
+        triplesPerNode.map(lambda x: x[1])
+        .sum()
+    )
+    
+    writeFloat((3 * triangleCount) / totalTriples, "networkTransitivity")
+
+    def computeClustering(x: tuple[int, tuple[int, int | None]]):
         vertex = x[0]
         tripleCount = x[1][0]
         triangleCount = x[1][1]
         if triangleCount is None:
-            return vertex, 0
-        if tripleCount is 0:
-            raise Exception("triplecount is 0")
+            return vertex, 0.0
+        if tripleCount == 0:
+            raise Exception("triplecount is 0 but trianglecount was not")
 
-        return vertex, ((2*triangleCount) / tripleCount)
+        return vertex, (triangleCount / tripleCount)
 
     clusteringPerNode = (
-            triplesPerNode
-            .join(triangleCountPerNode)
-            .map(computeClustering)
-            )
+        triplesPerNode
+        .leftOuterJoin(triangleCountPerNode)
+        .map(computeClustering)
+    )
 
     avgClusteringPerNode = (
-            clusteringPerNode
-            .map(lambda x: x[1])
-            .mean()
-            )
+        clusteringPerNode
+        .map(lambda x: x[1])
+        .mean()
+    )
 
-    writeFloat(avgClusteringPerNode, "avgClustering")
+    writeFloat(avgClusteringPerNode, "avgClusteringByNode")
