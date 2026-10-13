@@ -13,7 +13,7 @@
       };
 
       # changeme
-      currentAssignmentNum = "hw1";
+      currentAssignmentNum = "lab4";
       currentAssignment = "${currentAssignmentNum}/submission.py";
 
       quickSubmitProgram = pkgs.writeShellScriptBin "quickSparkSubmit" ''
