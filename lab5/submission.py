@@ -1,3 +1,4 @@
+# pyright: basic
 import time
 from typing import List, Union
 
@@ -109,7 +110,7 @@ baseline = validation.withColumn("prediction", F.lit(majority))
 print("majority category:", CATEGORIES[int(majority)], "| baseline accuracy:", round(accuracy.evaluate(baseline), 4))
 
 forest = RandomForestClassifier(labelCol="label", featuresCol="features", numTrees=10, maxDepth=4, seed=42)
-pipeline = Pipeline(stages=feature_stages())
+pipeline = Pipeline(stages=feature_stages() + [forest])
 
 # Create our PipelineModel
 model = pipeline.fit(train)
@@ -117,6 +118,8 @@ model = pipeline.fit(train)
 predictions = model.transform(validation).select("label", "prediction").cache()
 print("forest accuracy:", round(accuracy.evaluate(predictions), 4),
       "| weighted F1:", round(weighted_f1.evaluate(predictions), 4))
+
+# %%
 
 '''
 Question 3: Tuning
@@ -138,13 +141,17 @@ print("cached rows:", train_features.count(), validation_features.count())
 
 results = []
 for params in grid:
+    start_time = time.time()
     fitted = forest.fit(train_features, params)
+    fit_seconds = time.time() - start_time
+
     scored = fitted.transform(validation_features).select("label", "prediction").cache()
     results.append({
         "numTrees": params[forest.numTrees],
         "maxDepth": params[forest.maxDepth],
         "accuracy": accuracy.evaluate(scored),
         "weighted_f1": weighted_f1.evaluate(scored),
+        "fit_seconds": fit_seconds,
     })
 
 for r in sorted(results, key=lambda r: (r["numTrees"], r["maxDepth"])):
@@ -154,8 +161,8 @@ for r in sorted(results, key=lambda r: (r["numTrees"], r["maxDepth"])):
 best = min(results, key=lambda r: '''[YOUR CODE HERE]''')
 print("selected: numTrees", best["numTrees"], "maxDepth", best["maxDepth"])
 
-train_features = 
-val_features = 
+train_features = train
+val_features = validation
 '''
 Question 4: The final model
 
@@ -167,7 +174,7 @@ compute it from the two columns we just aggregated?
 '''
 final_forest = RandomForestClassifier(labelCol="label", featuresCol="features",
                                       numTrees=best["numTrees"], maxDepth=best["maxDepth"], seed=42)
-final_model = Pipeline(stages=feature_stages() + [final_forest]).fit(train_features.uniion(val_features))
+final_model = Pipeline(stages=feature_stages() + [final_forest]).fit(train_features.union(val_features))
 
 test_predictions = (final_model.transform(test)
                     .select("doc_id", "category", "label", "prediction")
