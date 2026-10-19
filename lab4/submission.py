@@ -1,3 +1,5 @@
+import time
+
 from pyspark import RDD
 from pyspark.ml import Pipeline
 from pyspark.ml.feature import IDF, HashingTF, RegexTokenizer, StopWordsRemover
@@ -17,9 +19,9 @@ labels = spark.createDataFrame(
 
 def demo_feature_stages():
     return [
-        RegexTokenizer(inputCol="text", outputCol="words", pattern="[a-z]+", gaps=False),
+        RegexTokenizer(inputCol="text", outputCol="words", pattern="[a-z]+", gaps=False, minTokenLength=3),
         StopWordsRemover(inputCol="words", outputCol="kept"),
-        HashingTF(inputCol="kept", outputCol="counts", numFeatures=1024),
+        HashingTF(inputCol="kept", outputCol="counts", numFeatures=2048),
         IDF(inputCol="counts", outputCol="features"),
     ]
 
@@ -41,7 +43,6 @@ print("articles:", docs.count())
     .withColumn("redundant", F.col("article_count") - F.col("distinct_texts"))
     .orderBy("category")
     .show())
-
 # q2
 clean = ( docs
          .groupBy("text")
@@ -53,17 +54,21 @@ print("articles kept:", clean.count())
 # q3
 train_ids, test_ids = (
         clean.select("doc_id")
-        .repartition(8, "")
+        .repartition(8, "doc_id")
         .randomSplit([.8,.2], seed=42)
         )
 train = clean.join(train_ids, "doc_id").cache()
 test = clean.join(test_ids, "doc_id").cache()
 print("train:", train.count(), "| test:", test.count())
 print("in both: ", train_ids.intersect(test_ids).count())
+time.sleep(20)
 
 stages = demo_feature_stages()
 pipeline = Pipeline(stages=stages)
-model = pipeline.fit()
+model = pipeline.fit(train)
 print("fitted stages:", [type(stage).__name__ for stage in model.stages])
 row = model.transform(clean.limit(1)).first()
-print("article:", row["doc_id"], "|")
+print("article:", row["doc_id"])
+print("tokens before stop-word removal:", len(row["words"]))
+print("tokens after stop-word removal:", len(row["kept"]))
+print("nonzero features:", row["features"].numNonzeros())
