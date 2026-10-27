@@ -1,13 +1,11 @@
-from numpy import partition
 from pyspark.sql import DataFrame
 import pyspark.sql.functions as F
 
-from ..setup import rawData, spark
-
+from ..utils import setup
 
 partitionedData: DataFrame
 
-ALL_LABELS = spark.sparkContext.parallelize([
+ALL_CATEGORIES = [
     "alt.atheism",
     "comp.graphics",
     "comp.os.ms-windows.misc",
@@ -28,7 +26,7 @@ ALL_LABELS = spark.sparkContext.parallelize([
     "talk.politics.mideast",
     "talk.politics.misc",
     "talk.religion.misc",
-]).toDF("category")
+]
 
 
 def nth_from_right(n: int):
@@ -36,7 +34,7 @@ def nth_from_right(n: int):
     return F.regexp_extract(
             "path",
             r"\/([^\/]+)(\/[^\/]+){"+sn+"}$",
-            n
+            2
             )
 
 # path looks like /hw2/in/20news-bydate-test/talk.religion.misc
@@ -44,15 +42,17 @@ def nth_from_right(n: int):
 # nth_from_right(2) = 20news-bydate-test
 
 def run():
+    id_labels = [ (ALL_CATEGORIES[i], i) for i in range(len(ALL_CATEGORIES)) ]
+    label_df = setup.spark.createDataFrame(id_labels).toDF("category", "label")
     partitionedData = (
-            rawData
+            setup.rawData
             .withColumn("category", nth_from_right(1))
             .withColumn("file_name", nth_from_right(2))
             .withColumn("doc_id", F.concat_ws("/", "category", "file_name"))
             #.withColumn("title", F.get(F.split("value", "\n", 2), 0))
-            #.join(F.broadcast(ALL_LABELS), "category")
+            .join(F.broadcast(label_df), "category")
             #.select("doc_id", "category", "label", "title", F.col("value").alias("text")) # Declares which columns we want to keep, and what we want to call them
             #.cache())
+            )
 
-    train_ids, validation_ids, test_ids = ids.randomSplit([.6, .2, .2] , seed = 42)
-
+    partitionedData.show()
