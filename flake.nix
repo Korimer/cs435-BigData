@@ -22,7 +22,7 @@
         acc="C837275181"
         server="lima.cs.colostate.edu"
         port="30236"
-        scp -r * "''\${acc}@''\${server}:''\${projects}"
+        scp -r ${currentAssignmentNum}/* "''\${acc}@''\${server}:''\${projects}"
         ssh "''\${acc}@''\${server}" hadoop fs -rm -r -f /${currentAssignmentNum}/out
         ssh "''\${acc}@''\${server}" hadoop fs -mkdir /${currentAssignmentNum}/out
         ssh "''\${acc}@''\${server}" hadoop fs -mkdir -p /${currentAssignmentNum}/checkpoint
