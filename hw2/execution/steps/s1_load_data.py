@@ -34,23 +34,26 @@ def nth_from_right(n: int):
     return F.regexp_extract(
             "path",
             r"\/([^\/]+)(\/[^\/]+){"+sn+"}$",
-            2
+            1
             )
 
-# path looks like /hw2/in/20news-bydate-test/talk.religion.misc
+# path looks like /hw2/in/20news-bydate-test/talk.religion.misc/99999
 # nth_from_right(1) = talk.religion.misc
 # nth_from_right(2) = 20news-bydate-test
 
 def run():
-    id_labels = [ (ALL_CATEGORIES[i], i) for i in range(len(ALL_CATEGORIES)) ]
+    id_labels = [ (ALL_CATEGORIES[i], float(i)) for i in range(len(ALL_CATEGORIES)) ]
     label_df = setup.spark.createDataFrame(id_labels).toDF("category", "label")
     partitionedData = (
             setup.rawData
-            .withColumn("category", nth_from_right(1))
-            .withColumn("file_name", nth_from_right(2))
+            .withColumn("file_name", nth_from_right(1))
+            .withColumn("category", nth_from_right(2))
+            .withColumn("source_set", nth_from_right(3))
             .withColumn("doc_id", F.concat_ws("/", "category", "file_name"))
             #.withColumn("title", F.get(F.split("value", "\n", 2), 0))
             .join(F.broadcast(label_df), "category")
+            .drop("path")
+            .withColumnRenamed("value","text")
             #.select("doc_id", "category", "label", "title", F.col("value").alias("text")) # Declares which columns we want to keep, and what we want to call them
             #.cache())
             )
