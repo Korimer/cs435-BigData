@@ -5,6 +5,8 @@ from ..utils import setup
 from ..utils import printing
 from ..utils import consts
 
+from ..utils.timing import snap
+
 testData: DataFrame
 trainData: DataFrame
 validationData: DataFrame
@@ -83,3 +85,5 @@ def run():
     printing.rememberDf("testData", testData)
     printing.rememberDf("trainData", trainData)
     printing.rememberDf("validationData", validationData)
+
+    printing.remember("time transpired by part1:", snap())

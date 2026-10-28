@@ -3,6 +3,9 @@ import pyspark.sql.functions as F
 from pyspark.ml import Pipeline
 from pyspark.ml.classification import RandomForestClassifier
 
+from ..utils.printing import remember, rememberDf
+from ..utils.timing import snap
+
 from . import s1_load_data
 from . import s2_tf_idf_extraction
 
@@ -19,6 +22,7 @@ def getClassifier():
             )
 
 def run():
+    snap()
     all_stages = s2_tf_idf_extraction.getPipelineStages()
     all_stages.append(getClassifier())
     final_pipeline = Pipeline(stages=all_stages)
@@ -36,6 +40,9 @@ def run():
             .withColumn("prediction", F.lit(float(majority_class)))
             )
 
+    rememberDf("majority_predictions", majority_predictions)
+
     final_model = final_pipeline.fit(
         s1_load_data.trainData.union(s1_load_data.validationData)
         )
+    remember("time transpired by part3:", snap())

@@ -5,7 +5,9 @@ from pyspark.ml.feature import IDF, HashingTF, RegexTokenizer, StopWordsRemover
 from pyspark.sql import DataFrame
 
 from . import s1_load_data
-from ..utils import printing
+
+from ..utils.printing import remember
+from ..utils.timing import snap
 
 validFeatures: DataFrame
 
@@ -44,16 +46,18 @@ def run():
     row = model.transform(s1_load_data.trainData.limit(1)).first()
 
     # Claude assisted
-    printing.remember("model_sample_article", row["doc_id"])
-    printing.remember("text excerpt", row["text"][:300])
+    remember("model_sample_article", row["doc_id"])
+    remember("text excerpt", row["text"][:300])
 
-    printing.remember("tokens before stop-word removal", len(row["words"]))
-    printing.remember("tokens after stop-word removal", len(row["kept"]))
-    printing.remember("sample tokens before (first 20)", row["words"][:20])
-    printing.remember("sample tokens after (first 20)", row["kept"][:20])
+    remember("tokens before stop-word removal", len(row["words"]))
+    remember("tokens after stop-word removal", len(row["kept"]))
+    remember("sample tokens before (first 20)", row["words"][:20])
+    remember("sample tokens after (first 20)", row["kept"][:20])
 
-    printing.remember("feature vector dimension", row["features"].size)
-    printing.remember("nonzero features", row["features"].numNonzeros())
+    remember("feature vector dimension", row["features"].size)
+    remember("nonzero features", row["features"].numNonzeros())
 
     global validFeatures
     validFeatures = model.transform(s1_load_data.validationData).cache()
+
+    printing.remember("time transpired by part2:", snap())
