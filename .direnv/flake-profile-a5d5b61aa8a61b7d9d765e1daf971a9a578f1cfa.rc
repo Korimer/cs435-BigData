@@ -35,7 +35,7 @@ NIX_BINTOOLS='/nix/store/0fdc105g1896ganr8916rsjxhvr9qv5b-binutils-wrapper-2.46'
 export NIX_BINTOOLS
 NIX_BINTOOLS_WRAPPER_TARGET_HOST_x86_64_unknown_linux_gnu='1'
 export NIX_BINTOOLS_WRAPPER_TARGET_HOST_x86_64_unknown_linux_gnu
-NIX_BUILD_CORES='16'
+NIX_BUILD_CORES='20'
 export NIX_BUILD_CORES
 NIX_CC='/nix/store/z4c6k0mrlkwl3s4w9ysxc8vq1wylm3ms-gcc-wrapper-15.3.0'
 export NIX_CC
@@ -47,7 +47,7 @@ NIX_ENFORCE_NO_NATIVE='1'
 export NIX_ENFORCE_NO_NATIVE
 NIX_HARDENING_ENABLE='bindnow format fortify fortify3 libcxxhardeningfast pic relro stackclashprotection stackprotector strictflexarrays1 strictoverflow zerocallusedregs'
 export NIX_HARDENING_ENABLE
-NIX_LDFLAGS='-rpath /home/korimer/Documents/cs/school/cs435-Bigdata/outputs/out/lib  -L/nix/store/d64q19q1xjdwfhqx6czvrjgrhq0n3lcc-python3-3.14.7/lib -L/nix/store/d64q19q1xjdwfhqx6czvrjgrhq0n3lcc-python3-3.14.7/lib'
+NIX_LDFLAGS='-rpath /home/korimer/Sync.bak/School/cs435/outputs/out/lib  -L/nix/store/d64q19q1xjdwfhqx6czvrjgrhq0n3lcc-python3-3.14.7/lib -L/nix/store/d64q19q1xjdwfhqx6czvrjgrhq0n3lcc-python3-3.14.7/lib'
 export NIX_LDFLAGS
 NIX_NO_SELF_RPATH='1'
 NIX_STORE='/nix/store'
@@ -152,7 +152,7 @@ name='nix-shell-env'
 export name
 nativeBuildInputs=''
 export nativeBuildInputs
-out='/home/korimer/Documents/cs/school/cs435-Bigdata/outputs/out'
+out='/home/korimer/Sync.bak/School/cs435/outputs/out'
 export out
 outputBin='out'
 outputDev='out'
@@ -185,7 +185,7 @@ declare -a preFixupHooks=('_moveToShare' '_multioutDocs' '_multioutDevs' )
 declare -a preInstallCheckHooks=('setupThreadLimit' )
 preferLocalBuild='1'
 export preferLocalBuild
-prefix='/home/korimer/Documents/cs/school/cs435-Bigdata/outputs/out'
+prefix='/home/korimer/Sync.bak/School/cs435/outputs/out'
 declare -a propagatedBuildDepFiles=('propagated-build-build-deps' 'propagated-native-build-inputs' 'propagated-build-target-deps' )
 propagatedBuildInputs=''
 export propagatedBuildInputs

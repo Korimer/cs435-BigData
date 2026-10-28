@@ -2,8 +2,12 @@ from pyspark.sql import DataFrame
 import pyspark.sql.functions as F
 
 from ..utils import setup
+from ..utils import printing
+from ..utils import consts
 
-partitionedData: DataFrame
+testData: DataFrame
+trainData: DataFrame
+validationData: DataFrame
 
 ALL_CATEGORIES = [
     "alt.atheism",
@@ -44,18 +48,38 @@ def nth_from_right(n: int):
 def run():
     id_labels = [ (ALL_CATEGORIES[i], float(i)) for i in range(len(ALL_CATEGORIES)) ]
     label_df = setup.spark.createDataFrame(id_labels).toDF("category", "label")
+
     partitionedData = (
             setup.rawData
             .withColumn("file_name", nth_from_right(1))
             .withColumn("category", nth_from_right(2))
             .withColumn("source_set", nth_from_right(3))
             .withColumn("doc_id", F.concat_ws("/", "category", "file_name"))
-            #.withColumn("title", F.get(F.split("value", "\n", 2), 0))
             .join(F.broadcast(label_df), "category")
             .drop("path")
             .withColumnRenamed("value","text")
-            #.select("doc_id", "category", "label", "title", F.col("value").alias("text")) # Declares which columns we want to keep, and what we want to call them
-            #.cache())
+            ).cache()
+
+    global testData, trainData, validationData
+
+    testData  = (
+            partitionedData
+            .filter(F.col("source_set") == "20news-bydate-test")
+            .drop("source_set")
+            )
+    trainData, validationData = (
+            partitionedData
+            .filter(F.col("source_set") == "20news-bydate-train")
+            .drop("source_set")
+            .randomSplit([.8,.2],seed=consts.SEED)
             )
 
-    partitionedData.show()
+
+    testData = testData.cache()
+    trainData = trainData.cache()
+    validationData = validationData.cache()
+    _ = partitionedData.unpersist()
+
+    printing.rememberDf("testData", testData)
+    printing.rememberDf("trainData", trainData)
+    printing.rememberDf("validationData", validationData)

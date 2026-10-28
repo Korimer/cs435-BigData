@@ -13,4 +13,4 @@ setup.setup()
 steps = [ s1, s2, s3, s4a, s4b, s5 ]
 for step in steps: step.run()
 
-printing.printOutcomes()
+printing.printRemembered()
