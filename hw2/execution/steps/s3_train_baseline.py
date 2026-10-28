@@ -33,8 +33,8 @@ def run():
 
     majority_predictions = (
             s1_load_data.validationData
-            .withColumn("prediction", F.lit(float(majority_class))
-                        )
+            .withColumn("prediction", F.lit(float(majority_class)))
+            )
 
     final_model = final_pipeline.fit(
         s1_load_data.trainData.union(s1_load_data.validationData)
