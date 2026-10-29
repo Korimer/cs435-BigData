@@ -1,3 +1,5 @@
+from pyspark.ml.evaluation import MulticlassClassificationEvaluator
+from pyspark.sql import DataFrame
 import pyspark.sql.functions as F
 
 from pyspark.ml import Pipeline
@@ -21,13 +23,8 @@ def getClassifier():
             seed=42,
             )
 
-def run():
-    snap()
-    all_stages = s2_tf_idf_extraction.getPipelineStages()
-    all_stages.append(getClassifier())
-    final_pipeline = Pipeline(stages=all_stages)
-
-    majority_class = (
+def getMajorityClass() -> float:
+    return (
             s1_load_data.trainData
             .groupBy("label")
             .count()
@@ -35,14 +32,55 @@ def run():
             .first()
             )["label"] # pyright: ignore[reportOptionalSubscript]
 
+
+def getMajorityClassStr(majoritylabel: float) -> str:
+    return [
+            textlabel
+            for textlabel, numlabel in s1_load_data.CATEGORIES_WITH_LABELS
+            if numlabel == majoritylabel
+            ][0]
+
+def getAccAndF1(dfWithPrediction: DataFrame):
+    acc = MulticlassClassificationEvaluator(
+        labelCol="label", predictionCol="prediction", metricName="accuracy"
+    ).evaluate(dfWithPrediction)
+    f1 = MulticlassClassificationEvaluator(
+        labelCol="label", predictionCol="prediction", metricName="f1"
+    ).evaluate(dfWithPrediction)
+    return acc, f1
+
+def run():
+    snap()
+    # Majority prediction
+    majority_class = getMajorityClass()
+
     majority_predictions = (
             s1_load_data.validationData
             .withColumn("prediction", F.lit(float(majority_class)))
-            )
+            ).cache()
 
-    rememberDf("majority_predictions", majority_predictions)
+    remember("3- majority class label", getMajorityClassStr(majority_class))
+    rememberDf("3- majority predictions", majority_predictions)
+    majority_acc, majority_f1 = getAccAndF1(majority_predictions)
+    remember("3- majority prediction accuracy", majority_acc)
+    remember("3- majority prediction f1", majority_f1)
+    
+    majority_predictions.unpersist()
+    remember("3- time transpired by part 3 majority class", snap())
 
-    final_model = final_pipeline.fit(
-        s1_load_data.trainData.union(s1_load_data.validationData)
-        )
-    remember("time transpired by part3:", snap())
+    # Random Forest
+    all_stages = s2_tf_idf_extraction.getPipelineStages()
+    all_stages.append(getClassifier())
+    pipeline = Pipeline(stages=all_stages)
+
+    default_forest_model = pipeline.fit(s1_load_data.trainData)
+
+    forest_predictions = default_forest_model.transform(s1_load_data.validationData).cache()
+
+    rememberDf("3- random forest predictions", forest_predictions)
+    forest_acc, forest_f1 = getAccAndF1(forest_predictions)
+    remember("3- random forest prediction accuracy", forest_acc)
+    remember("3- random forest prediction f1", forest_f1)
+
+    forest_predictions.unpersist()
+    remember("3- time transpired by part 3 random forest", snap())

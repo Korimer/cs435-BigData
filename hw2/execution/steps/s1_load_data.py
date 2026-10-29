@@ -34,6 +34,8 @@ ALL_CATEGORIES = [
     "talk.religion.misc",
 ]
 
+CATEGORIES_WITH_LABELS = [ (ALL_CATEGORIES[i], float(i)) for i in range(len(ALL_CATEGORIES)) ]
+
 
 def nth_from_right(n: int):
     sn = str(n-1)
@@ -48,7 +50,7 @@ def nth_from_right(n: int):
 # nth_from_right(2) = 20news-bydate-test
 
 def run():
-    id_labels = [ (ALL_CATEGORIES[i], float(i)) for i in range(len(ALL_CATEGORIES)) ]
+    id_labels = CATEGORIES_WITH_LABELS
     label_df = setup.spark.createDataFrame(id_labels).toDF("category", "label")
 
     partitionedData = (
@@ -60,6 +62,7 @@ def run():
             .join(F.broadcast(label_df), "category")
             .drop("path")
             .withColumnRenamed("value","text")
+            .repartition(consts.PARTITIONCOUNT)
             ).cache()
 
     global testData, trainData, validationData
@@ -82,8 +85,8 @@ def run():
     validationData = validationData.cache()
     _ = partitionedData.unpersist()
 
-    printing.rememberDf("testData", testData)
-    printing.rememberDf("trainData", trainData)
-    printing.rememberDf("validationData", validationData)
+    printing.rememberDf("1- testData", testData)
+    printing.rememberDf("1- trainData", trainData)
+    printing.rememberDf("1- validationData", validationData)
 
-    printing.remember("time transpired by part1:", snap())
+    printing.remember("1- time transpired by part1", snap())

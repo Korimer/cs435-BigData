@@ -41,23 +41,24 @@ def getPipelineStages() -> list[Estimator[Any]|Transformer]:
 
 def run():
     model = Pipeline(stages=getPipelineStages()).fit(s1_load_data.trainData)
-    printing.remember("model stages", model.stages)
+    remember("model stages", model.stages)
 
     row = model.transform(s1_load_data.trainData.limit(1)).first()
 
     # Claude assisted
-    remember("model_sample_article", row["doc_id"])
-    remember("text excerpt", row["text"][:300])
+    remember("2- model_sample_article", row["doc_id"]) # pyright: ignore[reportOptionalSubscript]
+    remember("2- text excerpt", str(row["text"])[:300].replace("\n","\\n")) # pyright: ignore[reportOptionalSubscript]
 
-    remember("tokens before stop-word removal", len(row["words"]))
-    remember("tokens after stop-word removal", len(row["kept"]))
-    remember("sample tokens before (first 20)", row["words"][:20])
-    remember("sample tokens after (first 20)", row["kept"][:20])
+    remember("2- tokens before stop-word removal", len(row["words"])) # pyright: ignore[reportOptionalSubscript]
+    remember("2- tokens after stop-word removal", len(row["kept"])) # pyright: ignore[reportOptionalSubscript]
+    remember("2- sample tokens before (first 20)", row["words"][:20]) # pyright: ignore[reportOptionalSubscript]
+    remember("2- sample tokens after (first 20)", row["kept"][:20]) # pyright: ignore[reportOptionalSubscript]
 
-    remember("feature vector dimension", row["features"].size)
-    remember("nonzero features", row["features"].numNonzeros())
+    remember("2- feature vector dimension", row["features"].size) # pyright: ignore[reportOptionalSubscript]
+    remember("2- nonzero features", row["features"].numNonzeros()) # pyright: ignore[reportOptionalSubscript]
 
-    global validFeatures
-    validFeatures = model.transform(s1_load_data.validationData).cache()
+    global validationFeatures, trainFeatures
+    validationFeatures = model.transform(s1_load_data.validationData).cache()
+    trainFeatures = model.transform(s1_load_data.trainData).cache()
 
-    printing.remember("time transpired by part2:", snap())
+    remember("2- time transpired", snap())
