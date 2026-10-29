@@ -45,6 +45,9 @@ def nth_from_right(n: int):
             1
             )
 
+def ctgCnt(df: DataFrame) -> int:
+    return df.select("category").distinct().count()
+
 # path looks like /hw2/in/20news-bydate-test/talk.religion.misc/99999
 # nth_from_right(1) = talk.religion.misc
 # nth_from_right(2) = 20news-bydate-test
@@ -83,10 +86,26 @@ def run():
     testData = testData.cache()
     trainData = trainData.cache()
     validationData = validationData.cache()
-    _ = partitionedData.unpersist()
 
-    printing.rememberDf("1- testData", testData)
-    printing.rememberDf("1- trainData", trainData)
-    printing.rememberDf("1- validationData", validationData)
+    printing.remember(
+            "1- train, test, and validation category counts",
+            f"{ctgCnt(trainData)}/{ctgCnt(testData)}/{ctgCnt(validationData)}"
+            )
+
+    printing.remember(
+            "1- num overlapping document ids on train/validate",
+            trainData.join(validationData, "doc_id", how="inner").count()
+            )
+    
+    printing.remember(
+            "1- train, test, and validation row counts",
+            f"{trainData.count()}/{testData.count()}/{validationData.count()}"
+            )
+
+    printing.rememberDf("1- example testData", testData.limit(1))
+    #printing.rememberDf("1- trainData", trainData)
+    #printing.rememberDf("1- validationData", validationData)
 
     printing.remember("1- time transpired by part1", snap())
+
+    _ = partitionedData.unpersist()

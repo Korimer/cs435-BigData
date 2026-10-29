@@ -1,4 +1,4 @@
-from typing import Any, Union
+from typing import Any
 
 from pyspark.ml import Estimator, Pipeline, Transformer
 from pyspark.ml.feature import IDF, HashingTF, RegexTokenizer, StopWordsRemover

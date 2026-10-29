@@ -60,7 +60,7 @@ def run():
             ).cache()
 
     remember("3- majority class label", getMajorityClassStr(majority_class))
-    rememberDf("3- majority predictions", majority_predictions)
+    rememberDf("3- majority predictions", majority_predictions.select("doc_id","prediction"))
     majority_acc, majority_f1 = getAccAndF1(majority_predictions)
     remember("3- majority prediction accuracy", majority_acc)
     remember("3- majority prediction f1", majority_f1)
@@ -77,7 +77,7 @@ def run():
 
     forest_predictions = default_forest_model.transform(s1_load_data.validationData).cache()
 
-    rememberDf("3- random forest predictions", forest_predictions)
+    rememberDf("3- random forest predictions", forest_predictions.select("doc_id","rawPrediction","prediction"))
     forest_acc, forest_f1 = getAccAndF1(forest_predictions)
     remember("3- random forest prediction accuracy", forest_acc)
     remember("3- random forest prediction f1", forest_f1)
