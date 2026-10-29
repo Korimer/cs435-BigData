@@ -10,7 +10,7 @@ import execution.steps.s5_evaluation as s5
 
 setup.setup()
 
-steps = [ s1, s2, s3, s4a,]# s4b, s5 ]
+steps = [ s1, s2, s3, s4a, s4b, s5 ]
 for step in steps: step.run()
 
 printing.printRemembered()
