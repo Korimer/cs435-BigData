@@ -63,3 +63,5 @@ def run():
     trainFeatures = model.transform(s1_load_data.trainData).cache()
 
     remember("2- time transpired", snap())
+
+    remember("2- model stages", [type(s).__name__ for s in model.stages])

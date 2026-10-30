@@ -73,5 +73,11 @@ def run():
     rememberDf("5- per-class metrics", per_class.select("category", "support", "precision", "recall", "f1"))
     remember("5- macro F1", per_class.agg(F.avg("f1")).first()[0])
 
+    remember("5- confusion matrix (rows=true, cols=predicted)", [r.asDict() for r in cm.collect()])
+    remember("5- per-class metrics", [r.asDict() for r in per_class.select("category", "support", "precision", "recall", "f1").collect()])
+    remember("5- selected config", best)
+    remember("5- val_weighted_f1 vs test weighted_f1", f"{best['val_weighted_f1']:.4f} / {evaluateOn(predictions, 'f1'):.4f}")
+    remember("5- full training set size", full_train.count())
+
     pairs.unpersist()
     predictions.unpersist()

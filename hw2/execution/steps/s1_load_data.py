@@ -136,3 +136,22 @@ def run():
 
     printing.remember("1- time transpired by part1", snap())
 
+    for name, df in [("train", trainData), ("validation", validationData), ("test", testData)]:
+        counts = {r["category"]: r["count"] for r in df.groupBy("category").count().orderBy("category").collect()}
+        printing.remember(f"1- {name} class distribution", counts)
+
+    n_train, n_val = trainData.count(), validationData.count()
+    printing.remember("1- validation fraction of official train", n_val / (n_train + n_val))
+
+    # schemas
+    printing.remember("1- raw data schema", setup.rawData.schema.simpleString())
+    printing.remember("1- final dataframe schema", trainData.schema.simpleString())
+
+    # save split assignments
+    assignments = (
+        trainData.select("doc_id", F.lit("train").alias("split"))
+        .unionByName(validationData.select("doc_id", F.lit("validation").alias("split")))
+        .unionByName(testData.select("doc_id", F.lit("test").alias("split")))
+    )
+    assignments.coalesce(1).write.mode("overwrite").csv(cpPath("split_assignments"), header=True)
+    printing.remember("1- split assignments saved to", cpPath("split_assignments"))

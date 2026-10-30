@@ -86,3 +86,8 @@ def run():
 
     forest_predictions.unpersist()
     remember("3- time transpired by part 3 random forest", snap())
+
+    remember("3- results table", [
+    {"model": "Majority class", "accuracy": majority_acc, "weighted_f1": majority_f1, "train_time_s": None},
+    {"model": "Random Forest (20 trees, depth 5)", "accuracy": forest_acc, "weighted_f1": forest_f1},
+    ])

@@ -62,3 +62,5 @@ def run():
         remember(f"4a- grid entry {i} - fit_time_sec", stats["fit_time_sec"])
 
     remember("4a- time transpired", perf_counter() - starttime)
+
+    remember("4a- complete results table", allParamsTested)
