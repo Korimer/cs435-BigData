@@ -73,7 +73,9 @@ def run():
     all_stages.append(getClassifier())
     pipeline = Pipeline(stages=all_stages)
 
+    snap()
     default_forest_model = pipeline.fit(s1_load_data.trainData)
+    remember("3- random forest training time", snap())
 
     forest_predictions = default_forest_model.transform(s1_load_data.validationData).cache()
 

@@ -1,3 +1,4 @@
+from pyspark.errors import AnalysisException
 from pyspark.sql import DataFrame
 import pyspark.sql.functions as F
 
@@ -10,6 +11,8 @@ from ..utils.timing import snap
 testData: DataFrame
 trainData: DataFrame
 validationData: DataFrame
+
+CHECKPOINT_NAMES = ["train", "test", "validate"]
 
 ALL_CATEGORIES = [
     "alt.atheism",
@@ -52,40 +55,65 @@ def ctgCnt(df: DataFrame) -> int:
 # nth_from_right(1) = talk.religion.misc
 # nth_from_right(2) = 20news-bydate-test
 
+def cpPath(name: str):
+    return f"{consts.CHECKPOINT_SOURCE}/{name}"
+
+def checkpoint_exists() -> bool:
+    for name in CHECKPOINT_NAMES:
+        try:
+            setup.spark.read.parquet(cpPath(name))
+        except AnalysisException:
+            return False
+    return True
+
 def run():
-    id_labels = CATEGORIES_WITH_LABELS
-    label_df = setup.spark.createDataFrame(id_labels).toDF("category", "label")
-
-    partitionedData = (
-            setup.rawData
-            .withColumn("file_name", nth_from_right(1))
-            .withColumn("category", nth_from_right(2))
-            .withColumn("source_set", nth_from_right(3))
-            .withColumn("doc_id", F.concat_ws("/", "category", "file_name"))
-            .join(F.broadcast(label_df), "category")
-            .drop("path")
-            .withColumnRenamed("value","text")
-            .repartition(consts.PARTITIONCOUNT)
-            ).cache()
-
     global testData, trainData, validationData
 
-    testData  = (
-            partitionedData
-            .filter(F.col("source_set") == "20news-bydate-test")
-            .drop("source_set")
-            )
-    trainData, validationData = (
-            partitionedData
-            .filter(F.col("source_set") == "20news-bydate-train")
-            .drop("source_set")
-            .randomSplit([.8,.2],seed=consts.SEED)
-            )
+    has_checkpoint = checkpoint_exists()
 
+    if not has_checkpoint:
+        id_labels = CATEGORIES_WITH_LABELS
+        label_df = setup.spark.createDataFrame(id_labels).toDF("category", "label")
+
+        partitionedData = (
+                setup.rawData
+                .withColumn("file_name", nth_from_right(1))
+                .withColumn("category", nth_from_right(2))
+                .withColumn("source_set", nth_from_right(3))
+                .withColumn("doc_id", F.concat_ws("/", "category", "file_name"))
+                .join(F.broadcast(label_df), "category")
+                .drop("path")
+                .withColumnRenamed("value","text")
+                .repartition(consts.PARTITIONCOUNT)
+                ).cache()
+
+
+        testData  = (
+                partitionedData
+                .filter(F.col("source_set") == "20news-bydate-test")
+                .drop("source_set")
+                )
+        trainData, validationData = (
+                partitionedData
+                .filter(F.col("source_set") == "20news-bydate-train")
+                .drop("source_set")
+                .randomSplit([.8,.2],seed=consts.SEED)
+                )
+
+        testData.write.parquet(cpPath("test"))
+        trainData.write.parquet(cpPath("train"))
+        validationData.write.parquet(cpPath("validate"))
+
+        _ = partitionedData.unpersist()
+
+    testData = setup.spark.read.parquet(cpPath("test"))
+    trainData = setup.spark.read.parquet(cpPath("train"))
+    validationData = setup.spark.read.parquet(cpPath("validate"))
 
     testData = testData.cache()
     trainData = trainData.cache()
     validationData = validationData.cache()
+
 
     printing.remember(
             "1- train, test, and validation category counts",
@@ -108,4 +136,3 @@ def run():
 
     printing.remember("1- time transpired by part1", snap())
 
-    _ = partitionedData.unpersist()

@@ -9,7 +9,7 @@ from . import s1_load_data
 from ..utils.printing import remember
 from ..utils.timing import snap
 
-validFeatures: DataFrame
+validationFeatures: DataFrame
 
 def getPipelineStages() -> list[Estimator[Any]|Transformer]:
     return [
@@ -40,6 +40,8 @@ def getPipelineStages() -> list[Estimator[Any]|Transformer]:
 
 
 def run():
+    global validationFeatures, trainFeatures
+
     model = Pipeline(stages=getPipelineStages()).fit(s1_load_data.trainData)
     remember("model stages", model.stages)
 
@@ -57,7 +59,6 @@ def run():
     remember("2- feature vector dimension", row["features"].size) # pyright: ignore[reportOptionalSubscript]
     remember("2- nonzero features", row["features"].numNonzeros()) # pyright: ignore[reportOptionalSubscript]
 
-    global validationFeatures, trainFeatures
     validationFeatures = model.transform(s1_load_data.validationData).cache()
     trainFeatures = model.transform(s1_load_data.trainData).cache()
 
