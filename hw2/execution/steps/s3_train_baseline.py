@@ -53,6 +53,7 @@ def run():
     snap()
     # Majority prediction
     majority_class = getMajorityClass()
+    majority_train_time = snap()
 
     majority_predictions = (
             s1_load_data.validationData
@@ -75,7 +76,8 @@ def run():
 
     snap()
     default_forest_model = pipeline.fit(s1_load_data.trainData)
-    remember("3- random forest training time", snap())
+    forest_train_time = snap()
+    remember("3- random forest training time", forest_train_time)
 
     forest_predictions = default_forest_model.transform(s1_load_data.validationData).cache()
 
@@ -88,6 +90,16 @@ def run():
     remember("3- time transpired by part 3 random forest", snap())
 
     remember("3- results table", [
-    {"model": "Majority class", "accuracy": majority_acc, "weighted_f1": majority_f1, "train_time_s": None},
-    {"model": "Random Forest (20 trees, depth 5)", "accuracy": forest_acc, "weighted_f1": forest_f1},
+        {
+            "model": "Majority class",
+            "accuracy": majority_acc,
+            "weighted_f1": majority_f1,
+            "train_time_s": majority_train_time,  # or None
+        },
+        {
+            "model": "Random Forest (20 trees, depth 5)",
+            "accuracy": forest_acc,
+            "weighted_f1": forest_f1,
+            "train_time_s": forest_train_time,
+        },
     ])

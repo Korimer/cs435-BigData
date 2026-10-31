@@ -4,10 +4,8 @@ from typing import Any
 from pyspark.ml.classification import RandomForestClassifier
 from pyspark.ml.param import Param
 from pyspark.ml.tuning import ParamGridBuilder
-from pyspark.sql import Row
 
 
-from ..utils import setup
 from ..utils.printing import remember, rememberDf
 from ..utils.timing import snap
 
@@ -16,6 +14,18 @@ from . import s3_train_baseline
 
 
 allParamsTested: list[dict[str, Any]]
+
+RESULT_COLUMNS = [
+    "numTrees",
+    "maxDepth",
+    "minInstancesPerNode",
+    "featureSubsetStrategy",
+    "maxBins",
+    "seed",
+    "val_accuracy",
+    "val_weighted_f1",
+    "fit_time_sec",
+]
 
 def getForestParams(classifier: RandomForestClassifier) -> list[dict[Param[Any], Any]]:
     return (ParamGridBuilder()
@@ -63,4 +73,8 @@ def run():
 
     remember("4a- time transpired", perf_counter() - starttime)
 
-    remember("4a- complete results table", allParamsTested)
+    results_df = trainFeats.sparkSession.createDataFrame(
+        [tuple(s[c] for c in RESULT_COLUMNS) for s in allParamsTested],
+        RESULT_COLUMNS,
+    )
+    rememberDf("4a- complete results table", results_df)

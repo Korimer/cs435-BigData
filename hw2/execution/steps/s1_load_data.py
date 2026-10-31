@@ -136,9 +136,11 @@ def run():
 
     printing.remember("1- time transpired by part1", snap())
 
+    dist = None
     for name, df in [("train", trainData), ("validation", validationData), ("test", testData)]:
-        counts = {r["category"]: r["count"] for r in df.groupBy("category").count().orderBy("category").collect()}
-        printing.remember(f"1- {name} class distribution", counts)
+        counts = df.groupBy("category").count().withColumnRenamed("count", name)
+        dist = counts if dist is None else dist.join(counts, "category", "outer")
+    printing.rememberDf("1- class distribution", dist.na.fill(0).orderBy("category"))
 
     n_train, n_val = trainData.count(), validationData.count()
     printing.remember("1- validation fraction of official train", n_val / (n_train + n_val))

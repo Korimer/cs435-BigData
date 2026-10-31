@@ -1,0 +1,338 @@
+====================
+Frames:
+------
+1- example testData
+------
++--------------------+--------------------+---------+--------------------+-----+
+|            category|                text|file_name|              doc_id|label|
++--------------------+--------------------+---------+--------------------+-----+
+|soc.religion.chri...|From: hedrick@gen...|    21496|soc.religion.chri...| 15.0|
++--------------------+--------------------+---------+--------------------+-----+
+------
+1- class distribution
+------
++--------------------+-----+----------+----+
+|            category|train|validation|test|
++--------------------+-----+----------+----+
+|         alt.atheism|  391|        89| 319|
+|       comp.graphics|  461|       123| 389|
+|comp.os.ms-window...|  482|       109| 394|
+|comp.sys.ibm.pc.h...|  479|       111| 392|
+|comp.sys.mac.hard...|  436|       142| 385|
+|      comp.windows.x|  473|       120| 395|
+|        misc.forsale|  472|       113| 390|
+|           rec.autos|  478|       116| 396|
+|     rec.motorcycles|  477|       121| 398|
+|  rec.sport.baseball|  490|       107| 397|
+|    rec.sport.hockey|  491|       109| 399|
+|           sci.crypt|  479|       116| 396|
+|     sci.electronics|  466|       125| 393|
+|             sci.med|  478|       116| 396|
+|           sci.space|  473|       120| 394|
+|soc.religion.chri...|  490|       109| 398|
+|  talk.politics.guns|  434|       112| 364|
+|talk.politics.mid...|  453|       111| 376|
+|  talk.politics.misc|  387|        78| 310|
+|  talk.religion.misc|  291|        86| 251|
++--------------------+-----+----------+----+
+------
+3- majority predictions
+------
++--------------------+----------+
+|              doc_id|prediction|
++--------------------+----------+
+|   alt.atheism/53087|      10.0|
+|   alt.atheism/53434|      10.0|
+|   alt.atheism/53660|      10.0|
+|   alt.atheism/51235|      10.0|
+|   alt.atheism/53465|      10.0|
+| comp.graphics/38426|      10.0|
+| comp.graphics/38250|      10.0|
+| comp.graphics/38351|      10.0|
+| comp.graphics/38425|      10.0|
+| comp.graphics/38280|      10.0|
+| comp.graphics/38256|      10.0|
+| comp.graphics/38569|      10.0|
+| comp.graphics/38675|      10.0|
+| comp.graphics/38755|      10.0|
+| comp.graphics/38520|      10.0|
+| comp.graphics/38214|      10.0|
+| comp.graphics/38245|      10.0|
+| comp.graphics/38266|      10.0|
+| comp.graphics/38463|      10.0|
+|comp.os.ms-window...|      10.0|
+|comp.os.ms-window...|      10.0|
+|comp.os.ms-window...|      10.0|
+|comp.os.ms-window...|      10.0|
+|comp.os.ms-window...|      10.0|
+|comp.os.ms-window...|      10.0|
+|comp.os.ms-window...|      10.0|
+|comp.os.ms-window...|      10.0|
+|comp.os.ms-window...|      10.0|
+|comp.os.ms-window...|      10.0|
+|comp.os.ms-window...|      10.0|
++--------------------+----------+
+only showing top 30 rows
+------
+3- random forest predictions
+------
++--------------------+--------------------+----------+
+|              doc_id|       rawPrediction|prediction|
++--------------------+--------------------+----------+
+|   alt.atheism/53087|[0.81972903300934...|       9.0|
+|   alt.atheism/53434|[0.96748657104412...|      15.0|
+|   alt.atheism/53660|[0.91450049865776...|       3.0|
+|   alt.atheism/51235|[2.74605254456978...|       0.0|
+|   alt.atheism/53465|[1.05329058731172...|      10.0|
+| comp.graphics/38426|[0.77248742145971...|       1.0|
+| comp.graphics/38250|[0.97800364666193...|       9.0|
+| comp.graphics/38351|[0.81193214152035...|      16.0|
+| comp.graphics/38425|[0.61521352336857...|       1.0|
+| comp.graphics/38280|[0.72014497111459...|       9.0|
+| comp.graphics/38256|[0.72673857071445...|       6.0|
+| comp.graphics/38569|[0.64360928242356...|      17.0|
+| comp.graphics/38675|[0.74364583269826...|       1.0|
+| comp.graphics/38755|[0.89547561736117...|       1.0|
+| comp.graphics/38520|[0.62103200590771...|       2.0|
+| comp.graphics/38214|[0.72673857071445...|       6.0|
+| comp.graphics/38245|[0.79597588474778...|       6.0|
+| comp.graphics/38266|[0.61740773603027...|       1.0|
+| comp.graphics/38463|[0.65528303982290...|      11.0|
+|comp.os.ms-window...|[0.79904103580678...|       7.0|
+|comp.os.ms-window...|[0.63814127722443...|       3.0|
+|comp.os.ms-window...|[0.62535973313326...|       3.0|
+|comp.os.ms-window...|[0.81972903300934...|       9.0|
+|comp.os.ms-window...|[0.87354579279977...|       9.0|
+|comp.os.ms-window...|[0.64258448744885...|       2.0|
+|comp.os.ms-window...|[0.63814127722443...|       3.0|
+|comp.os.ms-window...|[0.72673857071445...|       6.0|
+|comp.os.ms-window...|[1.64233576642335...|       2.0|
+|comp.os.ms-window...|[0.90876633262860...|       9.0|
+|comp.os.ms-window...|[0.63814127722443...|       3.0|
++--------------------+--------------------+----------+
+only showing top 30 rows
+------
+4a- complete results table
+------
++--------+--------+-------------------+---------------------+-------+----+-------------------+-------------------+------------+
+|numTrees|maxDepth|minInstancesPerNode|featureSubsetStrategy|maxBins|seed|       val_accuracy|    val_weighted_f1|fit_time_sec|
++--------+--------+-------------------+---------------------+-------+----+-------------------+-------------------+------------+
+|       1|       5|                  1|                 sqrt|     32|  42|0.11822660098522167|0.09119404365635317|        1.36|
+|       1|       5|                  5|                 sqrt|     32|  42|0.11867442901925661|0.09230260526975208|        1.26|
+|       1|      10|                  1|                 sqrt|     32|  42|0.19480519480519481|0.18831237216308433|        1.78|
+|       1|      10|                  5|                 sqrt|     32|  42|0.16480071652485445|0.16005686968217903|        1.66|
+|       1|      25|                  1|                 sqrt|     32|  42|0.30676220331392745|0.33231512837011024|        3.25|
+|       1|      25|                  5|                 sqrt|     32|  42|0.26108374384236455| 0.2685086399163432|        3.23|
+|       5|       5|                  1|                 sqrt|     32|  42|0.25884460367218987| 0.2170934414323986|        1.28|
+|       5|       5|                  5|                 sqrt|     32|  42|  0.251679355127631|0.22589089337294113|        1.26|
+|       5|      10|                  1|                 sqrt|     32|  42| 0.3385579937304075| 0.3334010529137164|        1.98|
+|       5|      10|                  5|                 sqrt|     32|  42|0.37438423645320196|0.35976162914520005|        1.82|
+|       5|      25|                  1|                 sqrt|     32|  42|0.47066726377071205| 0.4667763072388425|        4.63|
+|       5|      25|                  5|                 sqrt|     32|  42| 0.5055978504254366|0.49585039405929004|        4.37|
+|      20|       5|                  1|                 sqrt|     32|  42| 0.4200626959247649| 0.3871205459430626|        1.38|
+|      20|       5|                  5|                 sqrt|     32|  42| 0.4361845051500224| 0.3982066430110046|        1.36|
+|      20|      10|                  1|                 sqrt|     32|  42| 0.5266457680250783| 0.5062511381937624|         2.6|
+|      20|      10|                  5|                 sqrt|     32|  42| 0.5382892969099866| 0.5225172604151541|        2.59|
+|      20|      25|                  1|                 sqrt|     32|  42| 0.6439767129422301| 0.6342812681991834|       10.13|
+|      20|      25|                  5|                 sqrt|     32|  42| 0.6291983878190774| 0.6175455605187249|        8.96|
+|      50|       5|                  1|                 sqrt|     32|  42| 0.5060456784594716| 0.4806606778946664|        1.85|
+|      50|       5|                  5|                 sqrt|     32|  42| 0.4729064039408867|0.43518535563496114|        1.71|
+|      50|      10|                  1|                 sqrt|     32|  42| 0.5835199283475145| 0.5654493686569071|        4.22|
+|      50|      10|                  5|                 sqrt|     32|  42|   0.58038513210927| 0.5601642956423007|        3.94|
+|      50|      25|                  1|                 sqrt|     32|  42| 0.7071204657411554| 0.7009979273201293|       20.68|
+|      50|      25|                  5|                 sqrt|     32|  42|  0.677115987460815| 0.6686433409379794|        17.3|
+|     100|       5|                  1|                 sqrt|     32|  42| 0.5244066278549037| 0.4986411833492401|        2.28|
+|     100|       5|                  5|                 sqrt|     32|  42| 0.5270935960591133| 0.5022972918757043|        2.26|
+|     100|      10|                  1|                 sqrt|     32|  42| 0.6171070309001343| 0.6020713076799609|         7.2|
+|     100|      10|                  5|                 sqrt|     32|  42| 0.6036721898790864|   0.58533582762751|        6.77|
+|     100|      25|                  1|                 sqrt|     32|  42| 0.7111509180474698| 0.7053038201238694|       40.59|
+|     100|      25|                  5|                 sqrt|     32|  42| 0.6883116883116883| 0.6812906967832381|       32.94|
++--------+--------+-------------------+---------------------+-------+----+-------------------+-------------------+------------+
+------
+5- confusion matrix (rows=true, cols=predicted)
+------
++--------------------+-----------+-------------+-----------------------+------------------------+---------------------+--------------+------------+---------+---------------+------------------+----------------+---------+---------------+-------+---------+----------------------+------------------+---------------------+------------------+------------------+
+|    true \ predicted|alt.atheism|comp.graphics|comp.os.ms-windows.misc|comp.sys.ibm.pc.hardware|comp.sys.mac.hardware|comp.windows.x|misc.forsale|rec.autos|rec.motorcycles|rec.sport.baseball|rec.sport.hockey|sci.crypt|sci.electronics|sci.med|sci.space|soc.religion.christian|talk.politics.guns|talk.politics.mideast|talk.politics.misc|talk.religion.misc|
++--------------------+-----------+-------------+-----------------------+------------------------+---------------------+--------------+------------+---------+---------------+------------------+----------------+---------+---------------+-------+---------+----------------------+------------------+---------------------+------------------+------------------+
+|         alt.atheism|        171|            1|                      0|                       1|                    8|             2|           7|        4|              6|                 8|               3|        9|              6|     12|        6|                    58|                 3|                    1|                 1|                12|
+|       comp.graphics|          1|          188|                     34|                      18|                   17|            18|          13|        3|             16|                 8|              10|        1|             20|      4|       21|                     3|                 8|                    5|                 1|                 0|
+|comp.os.ms-window...|          0|           13|                    277|                      21|                   16|            15|          11|        3|              4|                 3|               0|        4|             10|      5|        6|                     1|                 1|                    2|                 1|                 1|
+|comp.sys.ibm.pc.h...|          0|           31|                     47|                     200|                   13|            14|          16|       12|              1|                10|               7|        2|             24|      1|        8|                     1|                 1|                    2|                 2|                 0|
+|comp.sys.mac.hard...|          3|            6|                     13|                      22|                  227|            11|          24|       11|              9|                13|               3|        3|             24|      4|        9|                     1|                 2|                    0|                 0|                 0|
+|      comp.windows.x|          0|           29|                     69|                       8|                   12|           209|           5|       10|              9|                 6|               2|        3|             10|      3|       12|                     2|                 3|                    1|                 2|                 0|
+|        misc.forsale|          1|            7|                      8|                      10|                   11|             2|         327|        2|              4|                 3|               2|        1|              8|      0|        4|                     0|                 0|                    0|                 0|                 0|
+|           rec.autos|          3|           13|                      2|                       8|                    2|             6|          20|      255|             14|                 6|              14|        0|             23|      3|        7|                     2|                16|                    0|                 1|                 1|
+|     rec.motorcycles|          1|            4|                      0|                       4|                    4|             1|           9|       11|            329|                 6|               4|        1|             11|      5|        3|                     1|                 3|                    0|                 1|                 0|
+|  rec.sport.baseball|          3|            8|                      1|                       4|                    5|             2|          10|       10|              7|               279|              31|        7|             13|      3|        2|                     5|                 1|                    3|                 3|                 0|
+|    rec.sport.hockey|          0|            3|                      0|                       2|                    6|             3|          17|        0|             10|                19|             328|        1|              2|      0|        3|                     1|                 3|                    0|                 1|                 0|
+|           sci.crypt|          2|            4|                      2|                       1|                    3|             1|           4|        2|              4|                 4|               1|      337|             13|      3|        6|                     2|                 4|                    0|                 3|                 0|
+|     sci.electronics|          2|           17|                     14|                      27|                   22|            16|           8|       27|             21|                17|              15|       26|            127|      6|       21|                     3|                 7|                    6|                10|                 1|
+|             sci.med|          7|           16|                      4|                       8|                    9|             7|          24|        6|             37|                18|               6|       15|             49|    149|       15|                    15|                 4|                    3|                 3|                 1|
+|           sci.space|          1|            7|                      2|                       0|                    3|             8|          10|        1|              2|                 6|               6|        7|              8|      8|      311|                     2|                 6|                    2|                 4|                 0|
+|soc.religion.chri...|          6|            1|                      3|                       4|                    1|             3|           5|        0|              3|                 3|               3|        3|              8|      2|        3|                   339|                 1|                    5|                 2|                 3|
+|  talk.politics.guns|          0|            4|                      3|                       1|                    4|             4|          11|        1|              8|                 6|              11|       27|              9|      1|        7|                     4|               252|                    3|                 8|                 0|
+|talk.politics.mid...|         12|            3|                      2|                       0|                    6|             6|           1|        2|              4|                 4|               8|       10|             14|      8|        3|                     9|                 5|                  270|                 4|                 5|
+|  talk.politics.misc|          1|            3|                      5|                       0|                    6|             0|           5|        8|              3|                10|              11|       10|              4|      8|       10|                    10|                74|                    4|               136|                 2|
+|  talk.religion.misc|         27|            3|                      2|                       1|                    2|             1|           5|        7|              1|                12|               3|        5|              5|      9|       10|                    51|                20|                    6|                 1|                80|
++--------------------+-----------+-------------+-----------------------+------------------------+---------------------+--------------+------------+---------+---------------+------------------+----------------+---------+---------------+-------+---------+----------------------+------------------+---------------------+------------------+------------------+
+------
+5- per-class metrics
+------
++--------------------+-------+------------------+-------------------+-------------------+
+|            category|support|         precision|             recall|                 f1|
++--------------------+-------+------------------+-------------------+-------------------+
+|         alt.atheism|    319|0.7095435684647303| 0.5360501567398119| 0.6107142857142858|
+|       comp.graphics|    389|0.5207756232686981| 0.4832904884318766| 0.5013333333333333|
+|comp.os.ms-window...|    394|0.5676229508196722| 0.7030456852791879| 0.6281179138321996|
+|comp.sys.ibm.pc.h...|    392|0.5882352941176471| 0.5102040816326531|  0.546448087431694|
+|comp.sys.mac.hard...|    385|0.6021220159151194| 0.5896103896103896| 0.5958005249343832|
+|      comp.windows.x|    395|0.6352583586626139|  0.529113924050633| 0.5773480662983427|
+|        misc.forsale|    390|0.6146616541353384| 0.8384615384615385| 0.7093275488069415|
+|           rec.autos|    396|              0.68| 0.6439393939393939|   0.66147859922179|
+|     rec.motorcycles|    398|0.6686991869918699| 0.8266331658291457| 0.7393258426966293|
+|  rec.sport.baseball|    397|0.6326530612244898| 0.7027707808564232|  0.665871121718377|
+|    rec.sport.hockey|    399|0.7008547008547008| 0.8220551378446115|  0.756632064590542|
+|           sci.crypt|    396|0.7139830508474576|  0.851010101010101| 0.7764976958525345|
+|     sci.electronics|    393| 0.327319587628866| 0.3231552162849873|  0.325224071702945|
+|             sci.med|    396|0.6367521367521367|0.37626262626262624|0.47301587301587295|
+|           sci.space|    394|0.6659528907922913| 0.7893401015228426| 0.7224157955865272|
+|soc.religion.chri...|    398|0.6647058823529411| 0.8517587939698492| 0.7466960352422908|
+|  talk.politics.guns|    364|0.6086956521739131| 0.6923076923076923| 0.6478149100257069|
+|talk.politics.mid...|    376|0.8626198083067093| 0.7180851063829787| 0.7837445573294631|
+|  talk.politics.misc|    310|0.7391304347826086|0.43870967741935485| 0.5506072874493927|
+|  talk.religion.misc|    251|0.7547169811320755| 0.3187250996015936| 0.4481792717086835|
++--------------------+-------+------------------+-------------------+-------------------+
+====================
+{
+  1- train, test, and validation category counts: 20/20/20
+  1- num overlapping document ids on train/validate: 0
+  1- train, test, and validation row counts: 9081/7532/2233
+  1- time transpired by part1: 9.954999923706055
+  1- validation fraction of official train: 0.19736609510341172
+  1- raw data schema: struct<value:string,path:string>
+  1- final dataframe schema: struct<category:string,text:string,file_name:string,doc_id:string,label:double>
+  1- split assignments saved to: /hw2/checkpoint/split_assignments
+  model stages: [RegexTokenizer_671cd02a5abd, StopWordsRemover_a8adbc470973, HashingTF_d2ea2996557c, IDFModel: uid=IDF_b842659bd143, numDocs=9081, numFeatures=4096]
+  2- model_sample_article: alt.atheism/51305
+  2- text excerpt:  sgiblab!adagio.panasonic.com!nntp-server.caltech.edu!keith\nSubject: Re: <Political Atheists?\nFrom: keith@cco.caltech.edu (Keith Allan Schneider)\n <1p6rgcINNhfb@gap.caltech.edu> <1p88fi$4vv@fido.asd.sgi.com> \n <1p9bseINNi6o@gap.caltech.edu> <1pamva$b6j@fido.asd.sgi.com> <1pcq4pINNqp1@gap.caltech.edu
+  2- tokens before stop-word removal: 245
+  2- tokens after stop-word removal: 151
+  2- sample tokens before (first 20): ['sgiblab', 'adagio', 'panasonic', 'com', 'nntp', 'server', 'caltech', 'edu', 'keith', 'subject', 're', 'political', 'atheists', 'from', 'keith', 'cco', 'caltech', 'edu', 'keith', 'allan']
+  2- sample tokens after (first 20): ['sgiblab', 'adagio', 'panasonic', 'com', 'nntp', 'server', 'caltech', 'edu', 'keith', 'subject', 're', 'political', 'atheists', 'keith', 'cco', 'caltech', 'edu', 'keith', 'allan', 'schneider']
+  2- feature vector dimension: 4096
+  2- nonzero features: 106
+  2- time transpired: 5.451377630233765
+  2- model stages: ['RegexTokenizer', 'StopWordsRemover', 'HashingTF', 'IDFModel']
+  3- majority class label: rec.sport.hockey
+  3- majority prediction accuracy: 0.048813255709807435
+  3- majority prediction f1: 0.00454367623601111
+  3- time transpired by part 3 majority class: 0.33058762550354004
+  3- random forest training time: 3.388768434524536
+  3- random forest prediction accuracy: 0.4200626959247649
+  3- random forest prediction f1: 0.3871205459430626
+  3- time transpired by part 3 random forest: 0.568159818649292
+  3- results table: [{'model': 'Majority class', 'accuracy': 0.048813255709807435, 'weighted_f1': 0.00454367623601111, 'train_time_s': 0.19341659545898438}, {'model': 'Random Forest (20 trees, depth 5)', 'accuracy': 0.4200626959247649, 'weighted_f1': 0.3871205459430626, 'train_time_s': 3.388768434524536}]
+  4a- grid entry 0 - val_accuracy: 0.11822660098522167
+  4a- grid entry 0 - val_weighted_f1: 0.09119404365635317
+  4a- grid entry 0 - fit_time_sec: 1.36
+  4a- grid entry 1 - val_accuracy: 0.11867442901925661
+  4a- grid entry 1 - val_weighted_f1: 0.09230260526975208
+  4a- grid entry 1 - fit_time_sec: 1.26
+  4a- grid entry 2 - val_accuracy: 0.19480519480519481
+  4a- grid entry 2 - val_weighted_f1: 0.18831237216308433
+  4a- grid entry 2 - fit_time_sec: 1.78
+  4a- grid entry 3 - val_accuracy: 0.16480071652485445
+  4a- grid entry 3 - val_weighted_f1: 0.16005686968217903
+  4a- grid entry 3 - fit_time_sec: 1.66
+  4a- grid entry 4 - val_accuracy: 0.30676220331392745
+  4a- grid entry 4 - val_weighted_f1: 0.33231512837011024
+  4a- grid entry 4 - fit_time_sec: 3.25
+  4a- grid entry 5 - val_accuracy: 0.26108374384236455
+  4a- grid entry 5 - val_weighted_f1: 0.2685086399163432
+  4a- grid entry 5 - fit_time_sec: 3.23
+  4a- grid entry 6 - val_accuracy: 0.25884460367218987
+  4a- grid entry 6 - val_weighted_f1: 0.2170934414323986
+  4a- grid entry 6 - fit_time_sec: 1.28
+  4a- grid entry 7 - val_accuracy: 0.251679355127631
+  4a- grid entry 7 - val_weighted_f1: 0.22589089337294113
+  4a- grid entry 7 - fit_time_sec: 1.26
+  4a- grid entry 8 - val_accuracy: 0.3385579937304075
+  4a- grid entry 8 - val_weighted_f1: 0.3334010529137164
+  4a- grid entry 8 - fit_time_sec: 1.98
+  4a- grid entry 9 - val_accuracy: 0.37438423645320196
+  4a- grid entry 9 - val_weighted_f1: 0.35976162914520005
+  4a- grid entry 9 - fit_time_sec: 1.82
+  4a- grid entry 10 - val_accuracy: 0.47066726377071205
+  4a- grid entry 10 - val_weighted_f1: 0.4667763072388425
+  4a- grid entry 10 - fit_time_sec: 4.63
+  4a- grid entry 11 - val_accuracy: 0.5055978504254366
+  4a- grid entry 11 - val_weighted_f1: 0.49585039405929004
+  4a- grid entry 11 - fit_time_sec: 4.37
+  4a- grid entry 12 - val_accuracy: 0.4200626959247649
+  4a- grid entry 12 - val_weighted_f1: 0.3871205459430626
+  4a- grid entry 12 - fit_time_sec: 1.38
+  4a- grid entry 13 - val_accuracy: 0.4361845051500224
+  4a- grid entry 13 - val_weighted_f1: 0.3982066430110046
+  4a- grid entry 13 - fit_time_sec: 1.36
+  4a- grid entry 14 - val_accuracy: 0.5266457680250783
+  4a- grid entry 14 - val_weighted_f1: 0.5062511381937624
+  4a- grid entry 14 - fit_time_sec: 2.6
+  4a- grid entry 15 - val_accuracy: 0.5382892969099866
+  4a- grid entry 15 - val_weighted_f1: 0.5225172604151541
+  4a- grid entry 15 - fit_time_sec: 2.59
+  4a- grid entry 16 - val_accuracy: 0.6439767129422301
+  4a- grid entry 16 - val_weighted_f1: 0.6342812681991834
+  4a- grid entry 16 - fit_time_sec: 10.13
+  4a- grid entry 17 - val_accuracy: 0.6291983878190774
+  4a- grid entry 17 - val_weighted_f1: 0.6175455605187249
+  4a- grid entry 17 - fit_time_sec: 8.96
+  4a- grid entry 18 - val_accuracy: 0.5060456784594716
+  4a- grid entry 18 - val_weighted_f1: 0.4806606778946664
+  4a- grid entry 18 - fit_time_sec: 1.85
+  4a- grid entry 19 - val_accuracy: 0.4729064039408867
+  4a- grid entry 19 - val_weighted_f1: 0.43518535563496114
+  4a- grid entry 19 - fit_time_sec: 1.71
+  4a- grid entry 20 - val_accuracy: 0.5835199283475145
+  4a- grid entry 20 - val_weighted_f1: 0.5654493686569071
+  4a- grid entry 20 - fit_time_sec: 4.22
+  4a- grid entry 21 - val_accuracy: 0.58038513210927
+  4a- grid entry 21 - val_weighted_f1: 0.5601642956423007
+  4a- grid entry 21 - fit_time_sec: 3.94
+  4a- grid entry 22 - val_accuracy: 0.7071204657411554
+  4a- grid entry 22 - val_weighted_f1: 0.7009979273201293
+  4a- grid entry 22 - fit_time_sec: 20.68
+  4a- grid entry 23 - val_accuracy: 0.677115987460815
+  4a- grid entry 23 - val_weighted_f1: 0.6686433409379794
+  4a- grid entry 23 - fit_time_sec: 17.3
+  4a- grid entry 24 - val_accuracy: 0.5244066278549037
+  4a- grid entry 24 - val_weighted_f1: 0.4986411833492401
+  4a- grid entry 24 - fit_time_sec: 2.28
+  4a- grid entry 25 - val_accuracy: 0.5270935960591133
+  4a- grid entry 25 - val_weighted_f1: 0.5022972918757043
+  4a- grid entry 25 - fit_time_sec: 2.26
+  4a- grid entry 26 - val_accuracy: 0.6171070309001343
+  4a- grid entry 26 - val_weighted_f1: 0.6020713076799609
+  4a- grid entry 26 - fit_time_sec: 7.2
+  4a- grid entry 27 - val_accuracy: 0.6036721898790864
+  4a- grid entry 27 - val_weighted_f1: 0.58533582762751
+  4a- grid entry 27 - fit_time_sec: 6.77
+  4a- grid entry 28 - val_accuracy: 0.7111509180474698
+  4a- grid entry 28 - val_weighted_f1: 0.7053038201238694
+  4a- grid entry 28 - fit_time_sec: 40.59
+  4a- grid entry 29 - val_accuracy: 0.6883116883116883
+  4a- grid entry 29 - val_weighted_f1: 0.6812906967832381
+  4a- grid entry 29 - fit_time_sec: 32.94
+  4a- time transpired: 208.2335116136819
+  4b- best numTrees: 100
+  4b- best maxDepth: 25
+  4b- best minInstancesPerNode: 1
+  4b- best val_weighted_f1: 0.7053038201238694
+  5- accuracy: 0.6360860329261816
+  5- weighted precision: 0.6408373883069826
+  5- weighted recall: 0.6360860329261815
+  5- weighted F1: 0.6274762905318548
+  5- macro F1: 0.6233296443245968
+  5- selected config: {'numTrees': 100, 'maxDepth': 25, 'minInstancesPerNode': 1, 'featureSubsetStrategy': 'sqrt', 'maxBins': 32, 'seed': 42, 'val_accuracy': 0.7111509180474698, 'val_weighted_f1': 0.7053038201238694, 'fit_time_sec': 40.59}
+  5- val_weighted_f1 vs test weighted_f1: 0.7053 / 0.6275
+  5- full training set size: 11314
+}

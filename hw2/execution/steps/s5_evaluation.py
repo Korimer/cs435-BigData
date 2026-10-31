@@ -28,10 +28,12 @@ def run():
     model = Pipeline(stages=stages).fit(full_train)
     predictions = model.transform(s1_load_data.testData).cache()
 
+    test_f1 = evaluateOn(predictions, "f1")
+
     remember("5- accuracy", evaluateOn(predictions, "accuracy"))
     remember("5- weighted precision", evaluateOn(predictions, "weightedPrecision"))
     remember("5- weighted recall", evaluateOn(predictions, "weightedRecall"))
-    remember("5- weighted F1", evaluateOn(predictions, "f1"))
+    remember("5- weighted F1", test_f1)
 
     names = s1_load_data.ALL_CATEGORIES
     label_df = predictions.sparkSession.createDataFrame(
@@ -53,7 +55,7 @@ def run():
             *[F.col(f"`{float(i)}`").alias(n) for i, n in enumerate(names)],
         )
     )
-    rememberDf("5- confusion matrix", cm)
+    rememberDf("5- confusion matrix (rows=true, cols=predicted)", cm)
 
     tp = pairs.filter("label = prediction").select("label", F.col("count").alias("tp"))
     support = pairs.groupBy("label").agg(F.sum("count").alias("support"))
@@ -73,10 +75,8 @@ def run():
     rememberDf("5- per-class metrics", per_class.select("category", "support", "precision", "recall", "f1"))
     remember("5- macro F1", per_class.agg(F.avg("f1")).first()[0])
 
-    remember("5- confusion matrix (rows=true, cols=predicted)", [r.asDict() for r in cm.collect()])
-    remember("5- per-class metrics", [r.asDict() for r in per_class.select("category", "support", "precision", "recall", "f1").collect()])
     remember("5- selected config", best)
-    remember("5- val_weighted_f1 vs test weighted_f1", f"{best['val_weighted_f1']:.4f} / {evaluateOn(predictions, 'f1'):.4f}")
+    remember("5- val_weighted_f1 vs test weighted_f1", f"{best['val_weighted_f1']:.4f} / {test_f1:.4f}")
     remember("5- full training set size", full_train.count())
 
     pairs.unpersist()

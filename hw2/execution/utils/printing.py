@@ -10,7 +10,7 @@ strOutput: dict[str,Any] = {}
 dfOutput: dict[str,str] = {}
 
 def rememberDf(dest: str, df: DataFrame):
-    dfOutput[dest] = df_to_string(df)
+    dfOutput[dest] = df_to_string(df,30)
 
 def remember(dest: str, any: Any, ):
     strOutput[dest] = str(any)
